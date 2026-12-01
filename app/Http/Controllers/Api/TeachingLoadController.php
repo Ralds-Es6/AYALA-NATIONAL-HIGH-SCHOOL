@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
+use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Models\TeachingLoad;
 use Illuminate\Http\JsonResponse;

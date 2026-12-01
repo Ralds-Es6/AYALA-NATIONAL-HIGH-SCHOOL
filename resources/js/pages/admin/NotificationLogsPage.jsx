@@ -1,183 +1,227 @@
-import React, { useState } from 'react';
-import { Mail, Search, CheckCircle2, Clock, Calendar, ShieldCheck, UserCheck } from 'lucide-react';
-import LoadingSpinner from '../../components/LoadingSpinner';
-import Pagination from '../../components/ui/Pagination';
+import React, { useState, useMemo } from 'react';
+import { Search } from 'lucide-react';
 
-export default function NotificationLogsPage({ notifications = [], loading }) {
-    const [searchTerm, setSearchTerm] = useState('');
-    const [roleFilter, setRoleFilter] = useState('All');
-    const [currentPage, setCurrentPage] = useState(1);
+export default function NotificationLogsPage({ notifications = [], loading = false }) {
+    const [search, setSearch] = useState('');
+    const [recipientRole, setRecipientRole] = useState('all');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [dateRange, setDateRange] = useState('all');
 
-    const filtered = notifications.filter((n) => {
-        const matchesSearch = 
-            n.recipient_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            n.recipient_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            n.subject?.toLowerCase().includes(searchTerm.toLowerCase());
+    const filteredNotifications = useMemo(() => {
+        const now = new Date();
+        return notifications.filter((n) => {
+            if (recipientRole !== 'all' && n.recipient_role !== recipientRole) return false;
+            if (statusFilter !== 'all' && (n.status || 'sent') !== statusFilter) return false;
 
-        const matchesRole = roleFilter === 'All' || n.recipient_role === roleFilter;
+            if (dateRange !== 'all' && (n.sent_at || n.created_at)) {
+                const dt = new Date(n.sent_at || n.created_at);
+                const diffDays = (now - dt) / (1000 * 60 * 60 * 24);
+                if (dateRange === '7d' && diffDays > 7) return false;
+                if (dateRange === '30d' && diffDays > 30) return false;
+            }
 
-        return matchesSearch && matchesRole;
-    });
+            if (search.trim()) {
+                const q = search.toLowerCase();
+                const hay = [
+                    n.recipient_name,
+                    n.recipient_email,
+                    n.subject,
+                    n.message_body,
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
 
-    const getTypeVariant = (type) => {
-        if (type === 'assigned') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-        if (type === 'updated' || type === 'changed') return 'bg-amber-50 text-amber-700 border-amber-200';
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+            return true;
+        });
+    }, [notifications, search, recipientRole, statusFilter, dateRange]);
+
+    const formatTimestamp = (ts) => {
+        if (!ts) return '—';
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return String(ts);
+        return d.toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+        });
     };
 
     return (
-        <div className="space-y-6">
-            {/* ─── Level 1: Page Header (60-30-10 Master Hierarchy) ─── */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-                        <span>Automated Dispatch Audit</span>
-                    </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight m-0">
-                        Gmail Schedule Notifications Log
-                    </h1>
-                    <p className="text-xs text-slate-500 font-medium mt-1 mb-0">
-                        Automated email notifications dispatched to registered faculty and learner Gmail accounts ({filtered.length} total logs).
-                    </p>
+        <div className="space-y-7">
+            {/* Page Header */}
+            <div>
+                <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                    Workspace / Academic operations
                 </div>
+                <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                    Notification history
+                </h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                    Review submitted emails and their recorded delivery status.
+                </p>
             </div>
 
-            {/* ─── Level 2 & 3: Filter & Control Card ─── */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="relative flex-1">
-                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input 
-                            type="text"
-                            className="w-full pl-9 pr-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600 transition-all"
-                            placeholder="Search recipient name, email or notification subject..."
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                        />
-                    </div>
-
-                    <div className="w-full sm:w-48">
-                        <select
-                            className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                            value={roleFilter}
-                            onChange={(e) => {
-                                setRoleFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <option value="All">All Recipients</option>
-                            <option value="teacher">Teachers Only</option>
-                            <option value="student">Students Only</option>
-                        </select>
-                    </div>
+            {/* Single-Row Filter Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                <div className="relative lg:col-span-5">
+                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search recipient or subject..."
+                        className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-blue-500"
+                    />
                 </div>
+
+                <select
+                    value={recipientRole}
+                    onChange={(e) => setRecipientRole(e.target.value)}
+                    className="lg:col-span-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                >
+                    <option value="all">All recipients</option>
+                    <option value="teacher">Faculty</option>
+                    <option value="student">Students</option>
+                </select>
+
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="lg:col-span-3 h-10 px-3.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                >
+                    <option value="all">All recorded statuses</option>
+                    <option value="sent">Submitted / Sent</option>
+                    <option value="failed">Failed</option>
+                </select>
+
+                <select
+                    value={dateRange}
+                    onChange={(e) => setDateRange(e.target.value)}
+                    className="lg:col-span-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                >
+                    <option value="all">Date range</option>
+                    <option value="7d">Last 7 days</option>
+                    <option value="30d">Last 30 days</option>
+                </select>
             </div>
 
-            {/* ─── Level 4: Audit Log Table Card ─── */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                <div className="p-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
-                    <div>
-                        <h3 className="text-base font-extrabold text-slate-900 m-0">
-                            Dispatched Email History
-                        </h3>
-                        <p className="text-xs text-slate-500 font-medium mt-0.5 mb-0">
-                            Real-time audit log of timetable and advisory alerts ({filtered.length} records)
-                        </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200/80">
-                        {filtered.length} dispatched
+            {/* Records Section */}
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white m-0">
+                        Notification records
+                    </h2>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {filteredNotifications.length} {filteredNotifications.length === 1 ? 'message' : 'messages'}
                     </span>
                 </div>
 
-                {loading ? (
-                    <div className="p-12">
-                        <LoadingSpinner text="Retrieving Gmail notification records..." />
-                    </div>
-                ) : filtered.length > 0 ? (
-                    <div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                        <th className="py-3.5 px-5">Recipient</th>
-                                        <th className="py-3.5 px-4">Role</th>
-                                        <th className="py-3.5 px-4">Type</th>
-                                        <th className="py-3.5 px-4">Notification Subject</th>
-                                        <th className="py-3.5 px-4">Sent Date &amp; Time</th>
-                                        <th className="py-3.5 px-5 text-right">Status</th>
+                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50/80 dark:bg-[#0F172A] border-b border-slate-200/80 dark:border-slate-800">
+                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        Recipient
+                                    </th>
+                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        Subject
+                                    </th>
+                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        Submitted at
+                                    </th>
+                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right">
+                                        Recorded status
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                {loading ? (
+                                    <tr>
+                                        <td colSpan={4} className="py-12 text-center text-sm text-slate-400">
+                                            Loading notification records...
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 text-xs">
-                                    {filtered.slice((currentPage - 1) * 10, currentPage * 10).map((notif) => (
-                                        <tr key={notif.id} className="hover:bg-slate-50/70 transition-colors">
-                                            <td className="py-3.5 px-5">
-                                                <div className="font-extrabold text-slate-900">
-                                                    {notif.recipient_name}
+                                ) : filteredNotifications.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={4} className="py-16 px-6 text-center">
+                                            <div className="text-base font-bold text-slate-900 dark:text-white">
+                                                No notifications sent yet
+                                            </div>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 mb-0">
+                                                Timetable and advisory emails will appear here once submitted.
+                                            </p>
+                                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 mb-0">
+                                                Only statuses returned by the email service will be shown.
+                                            </p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredNotifications.map((item) => (
+                                        <tr
+                                            key={item.id}
+                                            className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                                        >
+                                            <td className="py-4 px-5">
+                                                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                                                    {item.recipient_name || 'Recipient'}
                                                 </div>
-                                                <div className="text-[11px] font-mono text-blue-600 mt-0.5">
-                                                    {notif.recipient_email}
-                                                </div>
-                                            </td>
-                                            <td className="py-3.5 px-4">
-                                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
-                                                    notif.recipient_role === 'teacher'
-                                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                }`}>
-                                                    {notif.recipient_role === 'teacher' ? <ShieldCheck size={11} /> : <UserCheck size={11} />}
-                                                    <span className="capitalize">{notif.recipient_role}</span>
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-4">
-                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${getTypeVariant(notif.type)}`}>
-                                                    {notif.type}
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-4">
-                                                <div className="font-bold text-slate-900 max-w-sm truncate">
-                                                    {notif.subject}
-                                                </div>
-                                                <div className="text-[11px] text-slate-400 mt-0.5 max-w-sm truncate">
-                                                    {notif.message_body}
+                                                <div className="text-xs text-slate-500 dark:text-slate-400">
+                                                    {item.recipient_email}
                                                 </div>
                                             </td>
-                                            <td className="py-3.5 px-4">
-                                                <div className="flex items-center gap-1.5 text-slate-500 font-medium">
-                                                    <Clock size={13} className="text-slate-400 shrink-0" />
-                                                    <span>{new Date(notif.sent_at || notif.created_at).toLocaleString()}</span>
+                                            <td className="py-4 px-5">
+                                                <div className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                                                    {item.subject}
                                                 </div>
+                                                {item.type && (
+                                                    <div className="text-xs text-slate-400 capitalize mt-0.5">
+                                                        {item.type}
+                                                    </div>
+                                                )}
                                             </td>
-                                            <td className="py-3.5 px-5 text-right">
-                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <CheckCircle2 size={12} className="text-emerald-600" />
-                                                    <span>Delivered</span>
+                                            <td className="py-4 px-5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                {formatTimestamp(item.sent_at || item.created_at)}
+                                            </td>
+                                            <td className="py-4 px-5 text-right">
+                                                <span
+                                                    className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold capitalize ${
+                                                        item.status === 'failed'
+                                                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                                                    }`}
+                                                >
+                                                    {item.status || 'Submitted'}
                                                 </span>
                                             </td>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="p-4 border-t border-slate-100">
-                            <Pagination
-                                currentPage={currentPage}
-                                totalItems={filtered.length}
-                                pageSize={10}
-                                onPageChange={setCurrentPage}
-                            />
-                        </div>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
                     </div>
-                ) : (
-                    <div className="py-16 text-center text-slate-400">
-                        <Mail size={36} className="mx-auto mb-2 text-slate-300" />
-                        <p className="text-sm font-bold text-slate-700 m-0">No notification logs found</p>
-                        <p className="text-xs text-slate-400 mt-1">Try adjusting your search criteria or recipient filter.</p>
+
+                    <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-400 dark:text-slate-500">
+                        {filteredNotifications.length === 0
+                            ? 'No records to display'
+                            : `Showing ${filteredNotifications.length} of ${notifications.length} records`}
                     </div>
-                )}
+                </div>
+            </div>
+
+            {/* Info Callout */}
+            <div className="rounded-2xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/50 p-5">
+                <div className="text-xs font-bold text-blue-900 dark:text-blue-300">
+                    Submitted does not mean delivered
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 mb-0">
+                    Delivery confirmation is shown only when the email service provides it. Recipient details remain limited to authorized records.
+                </p>
             </div>
         </div>
     );

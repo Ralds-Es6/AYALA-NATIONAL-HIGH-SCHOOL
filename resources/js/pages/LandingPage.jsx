@@ -150,11 +150,9 @@ export default function LandingPage({ onNavigate, onQuickLogin, currentUser, onL
             }}>
                 <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img 
-                            src="/assets/backgrounds/ayala-logo.jpeg" 
-                            alt="Ayala NHS Logo" 
-                            style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(37,99,235,0.7)', boxShadow: '0 0 12px rgba(37,99,235,0.3)' }} 
-                        />
+                        <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#2563EB', color: '#FFFFFF', fontWeight: 900, fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            AN
+                        </div>
                         <div>
                             <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.02em', lineHeight: 1.1 }}>Ayala National High School</div>
                             <div style={{ fontSize: '0.68rem', color: '#94A3B8', fontWeight: 500 }}>Automated Scheduling &amp; Assessment System</div>
@@ -242,22 +240,11 @@ export default function LandingPage({ onNavigate, onQuickLogin, currentUser, onL
                 paddingTop: '7rem', 
                 paddingBottom: '5rem' 
             }}>
-                {/* Real School Background Photo (Prominently Visible) */}
+                {/* Clean Institutional Gradient Background (No Image) */}
                 <div style={{ 
                     position: 'absolute', 
                     inset: 0, 
-                    backgroundImage: 'url(/assets/backgrounds/ayala-background.jpeg)', 
-                    backgroundSize: 'cover', 
-                    backgroundPosition: 'center 20%', 
-                    backgroundRepeat: 'no-repeat', 
-                    pointerEvents: 'none' 
-                }} />
-
-                {/* Subtle soft gradient overlay so the photo is vibrant and clearly visible */}
-                <div style={{ 
-                    position: 'absolute', 
-                    inset: 0, 
-                    background: 'linear-gradient(180deg, rgba(7, 19, 36, 0.45) 0%, rgba(7, 19, 36, 0.25) 45%, rgba(10, 25, 47, 0.75) 100%)', 
+                    background: 'linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #1E3A8A 100%)', 
                     pointerEvents: 'none' 
                 }} />
 
@@ -546,28 +533,8 @@ export default function LandingPage({ onNavigate, onQuickLogin, currentUser, onL
                 </div>
 
                 <div style={{ maxWidth: '850px', margin: '0 auto', textAlign: 'center', position: 'relative', zIndex: 1, padding: '0 2rem' }}>
-                    <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1.25rem' }}>
-                        <div style={{ 
-                            position: 'absolute', 
-                            inset: '-8px', 
-                            borderRadius: '50%', 
-                            background: 'radial-gradient(circle, rgba(245, 158, 11, 0.5), rgba(56, 189, 248, 0.3), transparent 70%)', 
-                            filter: 'blur(10px)',
-                            pointerEvents: 'none' 
-                        }} />
-                        <img 
-                            src="/assets/backgrounds/ayala-logo.jpeg" 
-                            alt="ANHS Logo" 
-                            style={{ 
-                                width: '80px', 
-                                height: '80px', 
-                                borderRadius: '50%', 
-                                objectFit: 'cover', 
-                                border: '3px solid rgba(245,158,11,0.8)', 
-                                boxShadow: '0 0 25px rgba(245,158,11,0.5), 0 0 45px rgba(56,189,248,0.3)', 
-                                position: 'relative' 
-                            }} 
-                        />
+                    <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0.4rem 1rem', borderRadius: '9999px', background: 'rgba(37, 99, 235, 0.2)', border: '1px solid rgba(96, 165, 250, 0.35)', color: '#93C5FD', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '1.25rem' }}>
+                        Ayala National High School
                     </div>
 
                     {/* Neon Gradient Headline with Pulsing Glow */}
@@ -626,7 +593,9 @@ export default function LandingPage({ onNavigate, onQuickLogin, currentUser, onL
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '3rem', marginBottom: '2.5rem' }}>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '1rem' }}>
-                                <img src="/assets/backgrounds/ayala-logo.jpeg" alt="ANHS Logo" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(245,158,11,0.5)' }} />
+                                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#2563EB', color: '#FFFFFF', fontWeight: 900, fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    AN
+                                </div>
                                 <div>
                                     <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#FFFFFF' }}>Ayala National High School</div>
                                     <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Ayala, Zamboanga City</div>

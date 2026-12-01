@@ -32,10 +32,6 @@ export const srnhsApi = {
             return null;
         }
     },
-    switchDemoUser: async (role) => {
-        const res = await apiClient.post('/auth/switch-demo-user', { role });
-        return res.data;
-    },
 
     // Teacher Management
     getTeachers: async (params = {}) => {

@@ -1472,347 +1472,248 @@ export default function StudentProvisioningPage({
                 </div>
             ) : (
                 /* =====================================================================
-                    VIEW A: CLASSROOMS & STUDENT ENROLLMENT DIRECTORY GRID
+                    VIEW A: CLASS SECTIONS & STUDENT DIRECTORY (CLEAN TABLE LAYOUT)
                    ===================================================================== */
                 <div className="space-y-6">
-                    {/* LEVEL 1: PAGE HEADER (Matching Screenshot 2) */}
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    {/* Page Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                         <div>
-                            <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1.5">
-                                <span className="w-2 h-2 rounded-full bg-blue-600" />
-                                <span>DepEd Section &amp; Timetable Directory</span>
+                            <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                                Workspace / Academic operations
                             </div>
-                            <h1 className="text-3xl font-black text-slate-900 tracking-tight m-0">
-                                Class Sections &amp; Timetables
+                            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                                Class sections
                             </h1>
-                            <p className="text-xs text-slate-500 font-medium mt-1 mb-0">
-                                Manage enrolled learners, view weekly timetables and configure classroom venues.
+                            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                                Manage enrollment, advisers, and class schedules.
                             </p>
                         </div>
 
-                        <div className="flex items-center flex-wrap gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => setIsCreateClassroomModalOpen(true)}
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer border-0 shrink-0"
+                        >
+                            <Plus size={16} />
+                            <span>Create section</span>
+                        </button>
+                    </div>
+
+                    {/* Clean Underline Tabs */}
+                    <div className="border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-6">
+                        <button
+                            type="button"
+                            onClick={() => setDirectoryMode('classrooms')}
+                            className={`pb-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${
+                                directoryMode === 'classrooms'
+                                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                        >
+                            Class sections
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDirectoryMode('all-students')}
+                            className={`pb-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${
+                                directoryMode === 'all-students'
+                                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                        >
+                            Student directory ({stats.total_students})
+                        </button>
+                    </div>
+
+                    {/* Summary Line + Single-Row Filter Bar */}
+                    <div className="space-y-3.5">
+                        <div className="flex items-center gap-3 text-xs">
+                            <span className="font-bold text-slate-900 dark:text-white text-sm">
+                                {classes.length} {classes.length === 1 ? 'section' : 'sections'}
+                            </span>
+                            <span className="text-slate-400 dark:text-slate-500">
+                                Grades 7–12 · {stats.total_students.toLocaleString()} enrolled learners · {totalAvailableSeats} available seats
+                            </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="relative flex-1 min-w-[220px]">
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    type="text"
+                                    placeholder={directoryMode === 'classrooms' ? 'Search section, room, or adviser...' : 'Search student name, LRN, email...'}
+                                    value={directoryMode === 'classrooms' ? classroomGridSearch : search}
+                                    onChange={(e) => directoryMode === 'classrooms' ? setClassroomGridSearch(e.target.value) : setSearch(e.target.value)}
+                                    className="w-full h-10 pl-10 pr-3.5 text-sm bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400"
+                                />
+                            </div>
+
+                            {directoryMode === 'classrooms' && (
+                                <select
+                                    value={gradeGroupFilter}
+                                    onChange={(e) => setGradeGroupFilter(e.target.value)}
+                                    className="h-10 px-3.5 rounded-xl text-sm bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                                >
+                                    <option value="all">All grade levels</option>
+                                    <option value="jhs">Junior High (7–10)</option>
+                                    <option value="shs">Senior High (11–12)</option>
+                                </select>
+                            )}
+
                             <button
                                 type="button"
-                                onClick={() => setIsCreateClassroomModalOpen(true)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-2xs transition-all cursor-pointer"
+                                onClick={() => {
+                                    setGradeGroupFilter('all');
+                                    setClassroomGridSearch('');
+                                    setSearch('');
+                                    setClassFilter('all');
+                                    setStrandFilter('all');
+                                }}
+                                className="h-10 px-3.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 cursor-pointer transition-colors"
                             >
-                                <span>+ Create Class Section</span>
+                                Reset filters
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => handleEnrollToSection(classes[0]?.id || '')}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all cursor-pointer border-0"
+                                className="h-10 px-4 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 cursor-pointer transition-colors"
                             >
-                                <Users size={15} />
-                                <span>Enroll Student</span>
+                                Enroll student
                             </button>
                         </div>
                     </div>
 
-                    {/* LEVEL 2: 4 KPI METRIC CARDS (Matching Screenshot 2) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between">
-                            <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-                                <span>Total enrolled students</span>
-                                <GraduationCap size={17} className="text-blue-500 stroke-[1.8]" />
-                            </div>
-                            <div className="text-3xl font-black text-slate-900 tracking-tight">{stats.total_students}</div>
-                            <div className="text-[11px] text-slate-400 font-medium mt-1.5">Active learner accounts</div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between">
-                            <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-                                <span>Academic classrooms</span>
-                                <School size={17} className="text-emerald-500 stroke-[1.8]" />
-                            </div>
-                            <div className="text-3xl font-black text-slate-900 tracking-tight">{classes.length}</div>
-                            <div className="text-[11px] text-slate-400 font-medium mt-1.5">Grades 7–12 active sections</div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between">
-                            <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-                                <span>Senior high learners</span>
-                                <Award size={17} className="text-purple-500 stroke-[1.8]" />
-                            </div>
-                            <div className="text-3xl font-black text-slate-900 tracking-tight">{stats.senior_high_students}</div>
-                            <div className="text-[11px] text-slate-400 font-medium mt-1.5">Academic &amp; TVL strands</div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between">
-                            <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
-                                <span>Available classroom seats</span>
-                                <Users size={17} className="text-amber-500 stroke-[1.8]" />
-                            </div>
-                            <div className="text-3xl font-black text-slate-900 tracking-tight">{totalAvailableSeats}</div>
-                            <div className="text-[11px] text-slate-400 font-medium mt-1.5">Open slots across {classes.length} room{classes.length === 1 ? '' : 's'}</div>
-                        </div>
-                    </div>
-
-                    {/* LEVEL 3: VIEW SWITCHER & FILTER BAR (Matching Screenshot 2) */}
-                    <div className="flex flex-col gap-3">
-                        {/* Tabs Row */}
-                        <div className="flex items-center justify-between">
-                            <div className="inline-flex bg-slate-100/80 p-1 rounded-xl gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setDirectoryMode('classrooms')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                        directoryMode === 'classrooms'
-                                            ? 'bg-blue-50 text-blue-700 font-extrabold border border-blue-200/60 shadow-2xs'
-                                            : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                                    }`}
-                                >
-                                    Academic Classrooms ({classes.length})
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setDirectoryMode('all-students')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                        directoryMode === 'all-students'
-                                            ? 'bg-blue-50 text-blue-700 font-extrabold border border-blue-200/60 shadow-2xs'
-                                            : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                                    }`}
-                                >
-                                    Master Student Directory ({stats.total_students})
-                                </button>
-                            </div>
-
-                            <div className="text-xs font-medium text-slate-400 hidden sm:block">
-                                {classes.length} active classroom{classes.length === 1 ? '' : 's'}
-                            </div>
-                        </div>
-
-                        {/* Filter Pills + Search Row */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            {directoryMode === 'classrooms' ? (
-                                <div className="inline-flex bg-slate-100/80 p-1 rounded-xl gap-1">
-                                    {[
-                                        { key: 'all', label: 'All Levels' },
-                                        { key: 'jhs', label: 'Junior High (7–10)' },
-                                        { key: 'shs', label: 'Senior High (11–12)' },
-                                    ].map((g) => (
-                                        <button
-                                            key={g.key}
-                                            type="button"
-                                            onClick={() => setGradeGroupFilter(g.key)}
-                                            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                                gradeGroupFilter === g.key
-                                                    ? 'bg-blue-600 text-white font-extrabold shadow-xs'
-                                                    : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                                            }`}
-                                        >
-                                            {g.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            ) : <div />}
-
-                            <div className="relative min-w-[280px]">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                                <input
-                                    type="text"
-                                    placeholder={directoryMode === 'classrooms' ? 'Search classroom, room or strand' : 'Search student name, LRN, email...'}
-                                    value={directoryMode === 'classrooms' ? classroomGridSearch : search}
-                                    onChange={(e) => directoryMode === 'classrooms' ? setClassroomGridSearch(e.target.value) : setSearch(e.target.value)}
-                                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-slate-200/90 rounded-xl outline-none focus:border-blue-600 shadow-2xs placeholder:text-slate-400"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* LEVEL 4: FULL-WIDTH RESPONSIVE 3-COLUMN CLASSROOM DIRECTORY GRID */}
+                    {/* Class Sections Clean Table */}
                     {directoryMode === 'classrooms' ? (
                         filteredClassrooms.length > 0 ? (
-                            <div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                                    {paginatedClassrooms.map((c) => {
-                                        const enrolled = c.students_count ?? (c.students ? c.students.length : 0);
-                                        const maxCap = c.max_capacity || 70;
-                                        const isFull = enrolled >= maxCap;
-                                        const pct = Math.min(100, Math.round((enrolled / maxCap) * 100));
-
-                                        return (
-                                            <div
-                                                key={c.id}
-                                                className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 transition-all duration-200 p-6 shadow-xs hover:shadow-card-hover hover:-translate-y-0.5 flex flex-col justify-between"
-                                            >
-                                                <div>
-                                                    {/* Card Header: Icon + Title + Enrolled Badge */}
-                                                    <div className="flex items-start justify-between gap-4">
-                                                        <div className="flex items-start gap-3.5">
-                                                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100/60">
-                                                                <School size={22} />
-                                                            </div>
-                                                            <div>
-                                                                <h3 className="text-xl font-black text-slate-900 tracking-tight m-0">
+                            <div className="space-y-4">
+                                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left border-collapse">
+                                            <thead>
+                                                <tr className="bg-slate-50/80 dark:bg-[#0F172A] border-b border-slate-200/80 dark:border-slate-800">
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">Section</th>
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">Grade / strand</th>
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">Adviser</th>
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">Room</th>
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400">Enrolled</th>
+                                                    <th className="py-3.5 px-5 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                                {paginatedClassrooms.map((c) => {
+                                                    const enrolled = c.students_count ?? (c.students ? c.students.length : 0);
+                                                    const hasAdviser = Boolean(c.adviser?.name);
+                                                    return (
+                                                        <tr
+                                                            key={c.id}
+                                                            className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                                                        >
+                                                            <td className="py-4 px-5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => navigateToClassroom(c.id, 'students')}
+                                                                    className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer text-left"
+                                                                >
                                                                     {c.name}
-                                                                </h3>
-                                                                <p className="text-xs font-semibold text-slate-400 mt-1 mb-0">
-                                                                    Grade {c.grade_level} &bull; {c.grade_level >= 11 ? (c.strand || 'Senior High') : 'JHS General'}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-
-                                                        <span className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border ${
-                                                            isFull 
-                                                                ? 'bg-rose-50 text-rose-700 border-rose-200' 
-                                                                : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                                                        }`}>
-                                                            {enrolled} / {maxCap} enrolled
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Capacity Progress Bar */}
-                                                    <div className="my-5">
-                                                        <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1.5">
-                                                            <span>Classroom capacity</span>
-                                                            <span className="font-black text-slate-900">
-                                                                {Math.max(0, maxCap - enrolled)} seats available
-                                                            </span>
-                                                        </div>
-                                                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                                            <div
-                                                                className={`h-full rounded-full transition-all duration-300 ${
-                                                                    isFull ? 'bg-rose-500' : 'bg-blue-600'
-                                                                }`}
-                                                                style={{ width: `${pct}%` }}
-                                                            />
-                                                        </div>
-                                                        <div className="text-[11px] text-slate-400 font-medium mt-1.5">
-                                                            {enrolled} enrolled learner out of {maxCap} available seats
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Room & Adviser Details */}
-                                                    <div className="grid grid-cols-2 gap-4 py-3 border-t border-slate-100">
-                                                        <div>
-                                                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                                                                ROOM / VENUE
-                                                            </div>
-                                                            <div className="text-sm font-black mt-1">
-                                                                {c.room ? (
-                                                                    <span className="text-slate-900">{c.room}</span>
-                                                                ) : (
-                                                                    <span className="text-slate-400 font-medium italic">Room TBA</span>
+                                                                </button>
+                                                            </td>
+                                                            <td className="py-4 px-5 text-sm text-slate-600 dark:text-slate-300">
+                                                                Grade {c.grade_level} · {c.grade_level >= 11 ? (c.strand || 'SHS') : 'JHS'}
+                                                            </td>
+                                                            <td className="py-4 px-5 text-sm text-slate-700 dark:text-slate-200">
+                                                                {hasAdviser ? c.adviser.name : (
+                                                                    <span className="text-slate-400 dark:text-slate-500">Not assigned</span>
                                                                 )}
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                                                                CLASS ADVISER
-                                                            </div>
-                                                            <div className="text-sm font-black mt-1">
-                                                                {c.adviser?.name ? (
-                                                                    <span className="text-slate-900">{c.adviser.name}</span>
-                                                                ) : (
-                                                                    <span className="text-amber-600 font-bold">TBA (Unassigned)</span>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                            </td>
+                                                            <td className="py-4 px-5 text-sm text-slate-600 dark:text-slate-300">
+                                                                {c.room || 'TBA'}
+                                                            </td>
+                                                            <td className="py-4 px-5 text-sm font-medium text-slate-800 dark:text-slate-200 tabular-nums">
+                                                                {enrolled}
+                                                            </td>
+                                                            <td className="py-4 px-5 text-right">
+                                                                <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                                                                    hasAdviser
+                                                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                                                                        : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
+                                                                }`}>
+                                                                    {hasAdviser ? 'Assigned' : 'Needs adviser'}
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
 
-                                                {/* Card Footer Actions */}
-                                                <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2.5 flex-wrap">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => navigateToClassroom(c.id, 'students')}
-                                                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-xs cursor-pointer border-0"
-                                                    >
-                                                        <span>Open Classroom ({enrolled})</span>
-                                                        <ChevronRight size={14} />
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => navigateToClassroom(c.id, 'settings')}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors cursor-pointer"
-                                                    >
-                                                        <Settings size={14} className="text-slate-500" />
-                                                        <span>Configure</span>
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        disabled={isFull}
-                                                        onClick={() => handleEnrollToSection(c.id)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer disabled:opacity-50"
-                                                    >
-                                                        <Plus size={14} className="text-blue-600" />
-                                                        <span>Enroll</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Pagination Controls (Auto-hidden if total <= 9) */}
-                                {filteredClassrooms.length > CLASSROOM_PAGE_SIZE && (
-                                    <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        <div className="text-xs font-semibold text-slate-500">
-                                            Showing <strong className="text-slate-900 font-extrabold">{(classroomPage - 1) * CLASSROOM_PAGE_SIZE + 1}</strong> to{' '}
-                                            <strong className="text-slate-900 font-extrabold">{Math.min(filteredClassrooms.length, classroomPage * CLASSROOM_PAGE_SIZE)}</strong> of{' '}
-                                            <strong className="text-slate-900 font-extrabold">{filteredClassrooms.length}</strong> academic classrooms
+                                    {/* Table Footer & Pagination */}
+                                    <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                                            Showing {(classroomPage - 1) * CLASSROOM_PAGE_SIZE + 1}–{Math.min(filteredClassrooms.length, classroomPage * CLASSROOM_PAGE_SIZE)} of {filteredClassrooms.length} sections
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 self-center sm:self-auto">
-                                            <button
-                                                type="button"
-                                                onClick={() => setClassroomPage(p => Math.max(1, p - 1))}
-                                                disabled={classroomPage <= 1}
-                                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-all cursor-pointer"
-                                            >
-                                                <ChevronLeft size={14} />
-                                                <span>Previous</span>
-                                            </button>
-
-                                            <div className="flex items-center gap-1 px-1">
+                                        {filteredClassrooms.length > CLASSROOM_PAGE_SIZE && (
+                                            <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setClassroomPage((p) => Math.max(1, p - 1))}
+                                                    disabled={classroomPage <= 1}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                                >
+                                                    <ChevronLeft size={14} />
+                                                </button>
                                                 {Array.from({ length: Math.ceil(filteredClassrooms.length / CLASSROOM_PAGE_SIZE) }, (_, i) => i + 1).map((pageNum) => (
                                                     <button
                                                         key={pageNum}
                                                         type="button"
                                                         onClick={() => setClassroomPage(pageNum)}
-                                                        className={`w-8 h-8 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                                                        className={`w-7 h-7 rounded-lg text-xs font-semibold cursor-pointer border ${
                                                             classroomPage === pageNum
-                                                                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                                                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                                                ? 'bg-blue-600 text-white border-blue-600'
+                                                                : 'bg-white dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                                                         }`}
                                                     >
                                                         {pageNum}
                                                     </button>
                                                 ))}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setClassroomPage((p) => Math.min(Math.ceil(filteredClassrooms.length / CLASSROOM_PAGE_SIZE), p + 1))}
+                                                    disabled={classroomPage >= Math.ceil(filteredClassrooms.length / CLASSROOM_PAGE_SIZE)}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                                >
+                                                    <ChevronRight size={14} />
+                                                </button>
                                             </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setClassroomPage(p => Math.min(Math.ceil(filteredClassrooms.length / CLASSROOM_PAGE_SIZE), p + 1))}
-                                                disabled={classroomPage >= Math.ceil(filteredClassrooms.length / CLASSROOM_PAGE_SIZE)}
-                                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-all cursor-pointer"
-                                            >
-                                                <span>Next</span>
-                                                <ChevronRight size={14} />
-                                            </button>
-                                        </div>
+                                        )}
                                     </div>
-                                )}
+                                </div>
+
+                                {/* Grade distribution summary line */}
+                                <div className="text-xs text-slate-400 dark:text-slate-500">
+                                    Grade distribution:{' '}
+                                    {[7, 8, 9, 10, 11, 12]
+                                        .map((g) => `G${g} ${classes.filter((c) => Number(c.grade_level) === g).length}`)
+                                        .join(' · ')}
+                                </div>
                             </div>
                         ) : (
-                            <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center shadow-xs">
-                                <School size={36} className="mx-auto text-slate-300 mb-3" />
-                                <h3 className="text-base font-extrabold text-slate-900 m-0">No Classroom Sections Found</h3>
-                                <p className="text-xs text-slate-400 mt-1 mb-5">
-                                    No classrooms match the selected grade filter or search query.
+                            <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-14 text-center">
+                                <School size={36} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white m-0">No class sections found</h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
+                                    Create your first class section or adjust the current filters.
                                 </p>
                                 <button
                                     type="button"
-                                    onClick={() => handleOpenCreateClassModal(7)}
-                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all cursor-pointer border-0"
+                                    onClick={() => setIsCreateClassroomModalOpen(true)}
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer border-0"
                                 >
                                     <Plus size={15} />
-                                    <span>Create New Classroom Section</span>
+                                    <span>Create class section</span>
                                 </button>
                             </div>
                         )
@@ -1831,64 +1732,66 @@ export default function StudentProvisioningPage({
             )}
 
             {/* =========================================================
-                CREATE NEW CLASSROOM MODAL (SUPPORTS TBA ADVISER)
+                CREATE CLASS SECTION MODAL (MATCHING CLEAN DESIGN)
                ========================================================= */}
             {isCreateClassroomModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[9990] flex items-center justify-center p-4">
-                    <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
-                        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                            <div className="flex items-center gap-2.5">
-                                <School size={20} className="text-blue-400" />
-                                <div>
-                                    <h3 className="text-base font-extrabold m-0 text-white">Create New Classroom</h3>
-                                    <div className="text-[11px] text-slate-400">
-                                        Adviser can remain TBA so you can immediately schedule subjects &amp; enroll students
-                                    </div>
-                                </div>
+                <div
+                    className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[9990] flex items-center justify-center p-4"
+                    onClick={(e) => { if (e.target === e.currentTarget) setIsCreateClassroomModalOpen(false); }}
+                >
+                    <div className="w-full max-w-xl bg-white dark:bg-[#131C31] rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
+                        <div className="px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4">
+                            <div>
+                                <h3 className="text-lg font-bold m-0 text-slate-900 dark:text-white">
+                                    Create class section
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                                    Set the class identity, academic level, room, and adviser.
+                                </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsCreateClassroomModalOpen(false)}
-                                className="text-slate-400 hover:text-white bg-transparent border-0 cursor-pointer p-1"
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 bg-transparent cursor-pointer"
                             >
-                                <X size={18} />
+                                <X size={15} />
                             </button>
                         </div>
 
-                        <form onSubmit={handleCreateClassroomSubmit} className="p-6 space-y-4">
+                        <form onSubmit={handleCreateClassroomSubmit} className="p-6 space-y-5">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Classroom Display Name *
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Classroom display name *
                                     </label>
                                     <input
                                         type="text"
                                         required
-                                        placeholder="e.g. Grade 11 - STEM (Banzon)"
+                                        placeholder="e.g. Grade 11 – STEM (Banzo)"
                                         value={newClassroomForm.name}
                                         onChange={(e) => setNewClassroomForm({ ...newClassroomForm, name: e.target.value })}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Section Identifier *
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Section identifier *
                                     </label>
                                     <input
                                         type="text"
                                         required
-                                        placeholder="e.g. Banzon"
+                                        placeholder="e.g. Banzo"
                                         value={newClassroomForm.section}
                                         onChange={(e) => setNewClassroomForm({ ...newClassroomForm, section: e.target.value })}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400"
                                     />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Grade Level *
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Grade level *
                                     </label>
                                     <select
                                         value={newClassroomForm.grade_level}
@@ -1902,7 +1805,7 @@ export default function StudentProvisioningPage({
                                                 strand: isShs ? 'STEM' : 'JHS General',
                                             });
                                         }}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                                     >
                                         {[7, 8, 9, 10, 11, 12].map((g) => (
                                             <option key={g} value={g}>Grade {g}</option>
@@ -1911,13 +1814,13 @@ export default function StudentProvisioningPage({
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Classification / Strand *
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Classification / strand *
                                     </label>
                                     <select
                                         value={newClassroomForm.strand}
                                         onChange={(e) => setNewClassroomForm({ ...newClassroomForm, strand: e.target.value })}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                                     >
                                         {(STRANDS_BY_TRACK[newClassroomForm.track] || STRANDS_BY_TRACK['Junior High School']).map((s) => (
                                             <option key={s.code} value={s.code}>{s.name}</option>
@@ -1928,27 +1831,27 @@ export default function StudentProvisioningPage({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Physical Room / Building
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Physical room / building
                                     </label>
                                     <input
                                         type="text"
-                                        placeholder="e.g. Building B - Room 204"
+                                        placeholder="e.g. Building B · Room 204"
                                         value={newClassroomForm.room}
                                         onChange={(e) => setNewClassroomForm({ ...newClassroomForm, room: e.target.value })}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Class Adviser ({Number(newClassroomForm.grade_level) >= 11 ? 'SHS Faculty' : 'JHS Faculty'} / TBA)
+                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Class adviser
                                     </label>
                                     <select
                                         value={newClassroomForm.adviser_id}
                                         onChange={(e) => setNewClassroomForm({ ...newClassroomForm, adviser_id: e.target.value })}
-                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
+                                        className="w-full h-10 px-3.5 text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                                     >
-                                        <option value="">TBA — To Be Assigned</option>
+                                        <option value="">To be assigned</option>
                                         {teachers
                                             .filter(
                                                 (t) =>
@@ -1964,7 +1867,7 @@ export default function StudentProvisioningPage({
                                                 return (
                                                     <option key={t.id} value={t.id} disabled={isBusy}>
                                                         {t.name} ({t.specialization || 'Faculty'})
-                                                        {isBusy ? ` — [OCCUPIED] Adviser of ${advisingClass.name}` : ''}
+                                                        {isBusy ? ` — Adviser of ${advisingClass.name}` : ''}
                                                     </option>
                                                 );
                                             })}
@@ -1972,20 +1875,30 @@ export default function StudentProvisioningPage({
                                 </div>
                             </div>
 
-                            <div className="pt-4 border-t border-slate-100 flex justify-end gap-2.5">
+                            {/* Soft Blue Info Callout */}
+                            <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/50 px-4 py-3">
+                                <div className="text-xs font-semibold text-blue-900 dark:text-blue-300">
+                                    You can assign a room and adviser later.
+                                </div>
+                                <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                                    Missing assignments stay visible in section records.
+                                </div>
+                            </div>
+
+                            <div className="pt-2 flex justify-end gap-2.5">
                                 <button
                                     type="button"
                                     onClick={() => setIsCreateClassroomModalOpen(false)}
-                                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 border-0 cursor-pointer"
+                                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={creatingClassroom}
-                                    className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white border-0 cursor-pointer"
+                                    className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white border-0 cursor-pointer disabled:opacity-50"
                                 >
-                                    {creatingClassroom ? 'Creating Classroom...' : 'Create Classroom'}
+                                    {creatingClassroom ? 'Creating section...' : 'Create section'}
                                 </button>
                             </div>
                         </form>

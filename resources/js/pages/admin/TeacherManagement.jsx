@@ -31,8 +31,14 @@ import {
     FileCheck2,
     Eye,
     EyeOff,
+    School,
+    MoreHorizontal,
+    Filter,
+    ChevronLeft,
 } from 'lucide-react';
 import DynamicKanbanTimetable from '../../components/schedules/DynamicKanbanTimetable';
+import ClassroomDetailsModal from '../../components/modals/ClassroomDetailsModal';
+import EditFacultyModal from '../../components/modals/EditFacultyModal';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
@@ -118,14 +124,20 @@ export default function TeacherManagement({
 
     // Selected Teacher for Dedicated Workspace
     const [selectedTeacherId, setSelectedTeacherId] = useState(null);
+    // Selected Classroom for Tabbed Classroom Details Modal
+    const [selectedClassroomModal, setSelectedClassroomModal] = useState(null);
     const [workspaceTab, setWorkspaceTab] = useState('allocations'); // 'allocations' | 'schedule' | 'rbac' | 'logs'
     const [allocSearch, setAllocSearch] = useState('');
     const [allocGradeFilter, setAllocGradeFilter] = useState('ALL');
 
-    // Filters
+    // Filters & Table UI
     const [searchQuery, setSearchQuery] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('ALL'); // 'ALL' | 'JHS' | 'SHS' | 'DUAL'
     const [gradeFilter, setGradeFilter] = useState('ALL'); // 'ALL' | 7..12
+    const [showGradeFilter, setShowGradeFilter] = useState(false);
+    const [directoryPage, setDirectoryPage] = useState(1);
+    const [openActionMenuId, setOpenActionMenuId] = useState(null);
+    const DIRECTORY_PAGE_SIZE = 10;
 
     // Clipboard feedback
     const [copiedKey, setCopiedKey] = useState(null);
@@ -1495,183 +1507,103 @@ export default function TeacherManagement({
        ========================================================================= */
     return (
         <div className="space-y-6">
-            {/* LEVEL 1: SAAS PAGE HEADER */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {/* Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-600" />
-                        <span>DepEd Faculty Workload &bull; Max 9 Classes/Day Cap</span>
+                    <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                        Workspace / Academic operations
                     </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight m-0">
-                        {viewMode === 'rbac'
-                            ? 'Subject & Department Qualifications'
-                            : 'Faculty Directory & Teaching Profiles'}
+                    <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                        {viewMode === 'rbac' ? 'Teaching permissions' : 'Faculty directory'}
                     </h1>
-                    <p className="text-xs text-slate-500 font-medium mt-1 mb-0">
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
                         {viewMode === 'rbac'
-                            ? 'Assign teachers to JHS (Grades 7–10) or SHS (Grades 11–12) departments and authorize qualified curriculum subjects.'
-                            : 'Manage teacher profiles, DepEd employee credentials, and review individual weekly timetables.'}
+                            ? 'Review teaching eligibility separately from portal access.'
+                            : 'People, qualifications, and teaching capacity in one place.'}
                     </p>
                 </div>
 
-                <div className="flex items-center flex-wrap gap-2.5">
-                    <div className="inline-flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-2xs">
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('directory')}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                viewMode === 'directory'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-transparent text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            <Users size={14} />
-                            <span>Faculty Cards &amp; Timetables</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('rbac')}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                viewMode === 'rbac'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-transparent text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            <ShieldCheck size={14} />
-                            <span>RBAC Matrix</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('logs')}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                                viewMode === 'logs'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-transparent text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            <History size={14} />
-                            <span>Audit Logs ({globalAuditLogs.length})</span>
-                        </button>
-                    </div>
+                <button
+                    type="button"
+                    onClick={handleOpenCreate}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors cursor-pointer border-0 shrink-0"
+                >
+                    <Plus size={16} />
+                    <span>Add teacher</span>
+                </button>
+            </div>
 
+            {/* Clean Underline Tabs */}
+            <div className="border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-6 overflow-x-auto">
+                {[
+                    { id: 'directory', label: 'Faculty directory' },
+                    { id: 'classrooms', label: `Classrooms (${classes.length})` },
+                    { id: 'rbac', label: 'Teaching permissions' },
+                    { id: 'logs', label: `Audit logs (${globalAuditLogs.length})` },
+                ].map((tab) => (
                     <button
+                        key={tab.id}
                         type="button"
-                        onClick={handleOpenCreate}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all cursor-pointer border-0"
+                        onClick={() => setViewMode(tab.id)}
+                        className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${
+                            viewMode === tab.id
+                                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
                     >
-                        <Plus size={16} />
-                        <span>+ Register Teacher &amp; Set RBAC</span>
+                        {tab.label}
                     </button>
-                </div>
+                ))}
             </div>
 
-            {/* LEVEL 2: 4 SAAS KPI METRIC CARDS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                        <span>Total Verified Faculty</span>
-                        <Users size={17} className="text-blue-600" />
+            {viewMode === 'rbac' && (
+                <div className="rounded-2xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/50 p-4">
+                    <div className="text-xs font-bold text-blue-900 dark:text-blue-300">
+                        Teaching eligibility is not portal access
                     </div>
-                    <div className="text-3xl font-extrabold text-slate-900">{kpiStats.total}</div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                        Active RBAC-provisioned accounts
-                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 mb-0">
+                        These permissions determine eligible academic assignments. Account roles and portal authorization remain separate.
+                    </p>
                 </div>
+            )}
 
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                        <span>JHS Department (Grades 7–10)</span>
-                        <Building2 size={17} className="text-indigo-600" />
+            {/* Compact Filter Bar (Only for Classrooms / RBAC / Logs views; Directory has its own integrated card toolbar) */}
+            {viewMode !== 'directory' && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[240px]">
+                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder={viewMode === 'classrooms' ? 'Search classroom, adviser, or grade...' : 'Search teacher name, ID, subject...'}
+                            className="w-full h-10 pl-10 pr-4 text-sm bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 rounded-xl outline-none focus:border-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400"
+                        />
                     </div>
-                    <div className="text-3xl font-extrabold text-slate-900">{kpiStats.jhsCount}</div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                        Authorized for Junior High classes
-                    </div>
-                </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                        <span>SHS Department (Grades 11–12)</span>
-                        <GraduationCap size={17} className="text-purple-600" />
-                    </div>
-                    <div className="text-3xl font-extrabold text-slate-900">{kpiStats.shsCount}</div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                        Authorized for Senior High strands
-                    </div>
-                </div>
+                    <select
+                        value={departmentFilter}
+                        onChange={(e) => setDepartmentFilter(e.target.value)}
+                        className="h-10 px-3.5 text-sm bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 rounded-xl outline-none focus:border-blue-500 text-slate-700 dark:text-slate-200"
+                    >
+                        <option value="ALL">All departments</option>
+                        <option value="JHS">Junior High (7–10)</option>
+                        <option value="SHS">Senior High (11–12)</option>
+                        <option value="DUAL">Dual Department</option>
+                    </select>
 
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                        <span>Daily Cap &amp; Scheduled Periods</span>
-                        <CalendarCheck size={17} className="text-emerald-600" />
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-extrabold text-slate-900">
-                            {kpiStats.totalScheduledClasses}
-                        </span>
-                        <span className="text-xs font-bold text-emerald-600">max 9/day enforced</span>
-                    </div>
-                    <div className="text-xs text-slate-400 mt-1.5">
-                        Synced across teacher &amp; student portals
-                    </div>
-                </div>
-            </div>
-
-            {/* LEVEL 3: DEPARTMENT FILTER PILLS, GRADE LEVEL FILTER & SEARCH BAR */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                        {[
-                            { id: 'ALL', label: `All Departments (${kpiStats.total})` },
-                            { id: 'JHS', label: `Junior High • Grades 7–10 (${kpiStats.jhsCount})` },
-                            { id: 'SHS', label: `Senior High • Grades 11–12 (${kpiStats.shsCount})` },
-                            { id: 'DUAL', label: `Dual-Department (${kpiStats.dualCount})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setDepartmentFilter(tab.id)}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border-0 ${
-                                    departmentFilter === tab.id
-                                        ? 'bg-blue-600 text-white shadow-2xs'
-                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
+                    <select
+                        value={gradeFilter}
+                        onChange={(e) => setGradeFilter(e.target.value)}
+                        className="h-10 px-3.5 text-sm bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 rounded-xl outline-none focus:border-blue-500 text-slate-700 dark:text-slate-200"
+                    >
+                        <option value="ALL">All grades</option>
+                        {[7, 8, 9, 10, 11, 12].map((g) => (
+                            <option key={g} value={g}>Grade {g}</option>
                         ))}
-                    </div>
-
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                        <select
-                            value={gradeFilter}
-                            onChange={(e) => setGradeFilter(e.target.value)}
-                            className="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                        >
-                            <option value="ALL">All Grade Scopes (Grades 7–12)</option>
-                            {[7, 8, 9, 10, 11, 12].map((g) => (
-                                <option key={g} value={g}>
-                                    Grade {g} ({g >= 11 ? 'SHS' : 'JHS'})
-                                </option>
-                            ))}
-                        </select>
-
-                        <div className="relative min-w-[250px] flex-1 sm:flex-initial">
-                            <Search
-                                size={15}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search teacher name, ID, subject..."
-                                className="w-full pl-9 pr-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
-                            />
-                        </div>
-                    </div>
+                    </select>
                 </div>
-            </div>
+            )}
 
             {/* EMPTY STATE FOR CLEAN-SLATE USER TESTING */}
             {teachers.length === 0 ? (
@@ -1749,6 +1681,83 @@ export default function TeacherManagement({
                         </div>
                     )}
                 </div>
+            ) : viewMode === 'classrooms' ? (
+                /* =================================================================
+                   SIMPLIFIED CLASSROOM OVERVIEW (CLICKABLE -> TABBED DETAILS MODAL)
+                   ================================================================= */
+                (() => {
+                    const q = searchQuery.trim().toLowerCase();
+                    const visibleClassrooms = classes.filter((c) => {
+                        if (gradeFilter !== 'ALL' && Number(c.grade_level) !== Number(gradeFilter)) return false;
+                        if (departmentFilter === 'JHS' && Number(c.grade_level) > 10) return false;
+                        if (departmentFilter === 'SHS' && Number(c.grade_level) < 11) return false;
+                        if (q) {
+                            const hay = [c.name, c.section, c.adviser?.name, `grade ${c.grade_level}`]
+                                .filter(Boolean)
+                                .join(' ')
+                                .toLowerCase();
+                            if (!hay.includes(q)) return false;
+                        }
+                        return true;
+                    });
+
+                    if (visibleClassrooms.length === 0) {
+                        return (
+                            <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-14 text-center">
+                                <School size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+                                <div className="text-base font-bold text-slate-900 dark:text-white">
+                                    No classrooms found
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                                    Adjust your search or department filter to view classrooms.
+                                </p>
+                            </div>
+                        );
+                    }
+
+                    return (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            {visibleClassrooms.map((c) => {
+                                const enrolled = c.students_count ?? (c.students ? c.students.length : 0);
+                                return (
+                                    <button
+                                        key={c.id}
+                                        type="button"
+                                        onClick={() => setSelectedClassroomModal(c)}
+                                        className="text-left bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 p-6 transition-all cursor-pointer flex flex-col justify-between gap-5 group"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors m-0 truncate">
+                                                    {c.name}
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                                                    Grade {c.grade_level}{c.strand ? ` · ${c.strand}` : ''}
+                                                </p>
+                                            </div>
+                                            <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0 mt-0.5 transition-colors" />
+                                        </div>
+
+                                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-4 text-xs">
+                                            <div className="min-w-0">
+                                                <div className="text-slate-400 dark:text-slate-500">Adviser</div>
+                                                <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+                                                    {c.adviser?.name || 'Unassigned'}
+                                                </div>
+                                            </div>
+                                            <div className="text-right shrink-0">
+                                                <div className="text-slate-400 dark:text-slate-500">Enrolled</div>
+                                                <div className="font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                                                    {enrolled} {enrolled === 1 ? 'student' : 'students'}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    );
+                })()
             ) : viewMode === 'rbac' ? (
                 /* =================================================================
                    RBAC PERMISSIONS & DEPARTMENT ALLOCATION MATRIX TABLE
@@ -1913,652 +1922,326 @@ export default function TeacherManagement({
                 </div>
             ) : (
                 /* =================================================================
-                   SAAS TEACHER DIRECTORY CARDS WITH TIMETABLE & RBAC LAUNCHERS
+                   CLEAN FACULTY DIRECTORY TABLE CARD (MATCHING REFERENCE DESIGN)
                    ================================================================= */
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {filteredTeachers.map((teacher) => {
-                        const depts = getTeacherDepartments(teacher);
-                        const isDual = depts.includes('JHS') && depts.includes('SHS');
-                        const perms = getTeacherPermissions(teacher);
-                        const dailyCounts = getDailyClassCounts(teacher.id, schedules);
-                        const peakDaily = Math.max(0, ...Object.values(dailyCounts));
-                        const dailyCap = Number(teacher.max_classes_per_day || 9);
-                        const teacherSchedules = schedules.filter(
-                            (s) => Number(s.teacher_id) === Number(teacher.id)
-                        );
-                        const qualifiedObjs = (teacher.qualified_subject_ids || [])
-                            .map((sid) => subjects.find((s) => Number(s.id) === Number(sid)))
-                            .filter(Boolean);
+                (() => {
+                    const AVATAR_TONES = [
+                        'bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400',
+                        'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400',
+                        'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                        'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-400',
+                        'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400',
+                    ];
+                    const totalPages = Math.max(1, Math.ceil(filteredTeachers.length / DIRECTORY_PAGE_SIZE));
+                    const safePage = Math.min(directoryPage, totalPages);
+                    const startIdx = (safePage - 1) * DIRECTORY_PAGE_SIZE;
+                    const pageRows = filteredTeachers.slice(startIdx, startIdx + DIRECTORY_PAGE_SIZE);
 
-                        return (
-                            <div
-                                key={teacher.id}
-                                className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between"
-                            >
-                                <div>
-                                    {/* Top Row: Department Badge + Edit Icon */}
-                                    <div className="flex items-center justify-between gap-2 mb-3">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            {depts.includes('JHS') && (
-                                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
-                                                    JHS &bull; Grades 7–10
-                                                </span>
-                                            )}
-                                            {depts.includes('SHS') && (
-                                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-50 text-purple-700 border border-purple-200">
-                                                    SHS &bull; Grades 11–12
-                                                </span>
-                                            )}
-                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                                                Grade {teacher.assigned_grade_level || (depts.includes('SHS') ? 11 : 7)}
-                                            </span>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => handleOpenEdit(teacher)}
-                                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 border-0 cursor-pointer"
-                                            title="Edit Teacher & RBAC Modal"
-                                        >
-                                            <Edit size={14} />
-                                        </button>
-                                    </div>
-
-                                    {/* Teacher Name & Specialization */}
-                                    <h3 className="text-base font-extrabold text-slate-900 m-0">
-                                        {teacher.name}
-                                    </h3>
-                                    <div className="text-xs font-semibold text-blue-600 mt-0.5">
-                                        {teacher.specialization || 'General Education'} &bull;{' '}
-                                        <span className="text-slate-400 font-mono text-[11px]">
-                                            {teacher.employee_id}
-                                        </span>
-                                    </div>
-
-                                    {/* Credentials Box */}
-                                    <div className="mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-slate-500 truncate font-mono">
-                                                {teacher.email}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleCopy(teacher.email, `card-email-${teacher.id}`)
-                                                }
-                                                className="text-slate-500 hover:text-blue-600 bg-transparent border-0 p-0.5 cursor-pointer shrink-0"
-                                                title="Copy Email"
-                                            >
-                                                {copiedKey === `card-email-${teacher.id}` ? (
-                                                    <Check size={12} />
-                                                ) : (
-                                                    <Copy size={12} />
-                                                )}
-                                            </button>
-                                        </div>
-                                        {teacher.temporary_password && (
-                                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
-                                                <span className="text-slate-500">
-                                                    Password:{' '}
-                                                    <code className="font-mono font-bold text-slate-800">
-                                                        {teacher.temporary_password}
-                                                    </code>
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleCopy(
-                                                            teacher.temporary_password,
-                                                            `card-pw-${teacher.id}`
-                                                        )
-                                                    }
-                                                    className="text-slate-500 hover:text-blue-600 bg-transparent border-0 p-0.5 cursor-pointer shrink-0"
-                                                    title="Copy Password"
-                                                >
-                                                    {copiedKey === `card-pw-${teacher.id}` ? (
-                                                        <Check size={12} />
-                                                    ) : (
-                                                        <Copy size={12} />
-                                                    )}
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Qualified Subjects Pills */}
-                                    <div className="mt-3">
-                                        <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1.5">
-                                            Authorized Subjects ({qualifiedObjs.length})
-                                        </div>
-                                        {qualifiedObjs.length > 0 ? (
-                                            <div className="flex items-center gap-1 flex-wrap">
-                                                {qualifiedObjs.slice(0, 4).map((s) => (
-                                                    <span
-                                                        key={s.id}
-                                                        className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
-                                                    >
-                                                        {s.code} (G{s.grade_level})
-                                                    </span>
-                                                ))}
-                                                {qualifiedObjs.length > 4 && (
-                                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700">
-                                                        +{qualifiedObjs.length - 4} more
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <div className="text-[11px] text-slate-400 italic">
-                                                Department-wide ({teacher.specialization})
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Mon-Fri Daily Class Cap Strip (Max 9/day) */}
-                                    <div className="mt-3.5 pt-3 border-t border-slate-100">
-                                        <div className="flex items-center justify-between text-[11px] mb-1.5">
-                                            <span className="font-bold text-slate-600">
-                                                Daily Load Cap (Max {dailyCap}/day)
-                                            </span>
-                                            <span className="font-extrabold text-slate-900">
-                                                {teacherSchedules.length} weekly classes
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-5 gap-1">
-                                            {DAYS.map((d) => {
-                                                const c = dailyCounts[d] || 0;
-                                                const full = c >= dailyCap;
-                                                return (
-                                                    <div
-                                                        key={d}
-                                                        className={`text-center py-1 rounded-lg text-[10px] font-bold border ${
-                                                            full
-                                                                ? 'bg-red-50 text-red-700 border-red-200'
-                                                                : c > 0
-                                                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                                                  : 'bg-slate-50 text-slate-400 border-slate-200'
-                                                        }`}
-                                                    >
-                                                        <div>{d.slice(0, 3)}</div>
-                                                        <div className="font-extrabold">
-                                                            {c}/{dailyCap}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Action Footer */}
-                                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setSelectedTeacherId(teacher.id);
-                                            setWorkspaceTab('allocations');
-                                        }}
-                                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all cursor-pointer border-0"
-                                    >
-                                        <BookOpen size={14} />
-                                        <span>Allocate Subjects</span>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setSelectedTeacherId(teacher.id);
-                                            setWorkspaceTab('schedule');
-                                        }}
-                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer border-0"
-                                        title="View Generated Timetable (Read-Only)"
-                                    >
-                                        <CalendarCheck size={14} />
-                                        <span>Schedule ({teacherSchedules.length})</span>
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* =================================================================
-               CREATE / EDIT TEACHER & RBAC PROVISIONING MODAL
-               ================================================================= */}
-            {isModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[9990] flex items-center justify-center p-4">
-                    <div className="w-full max-w-[780px] max-h-[92vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-                        {/* Modal Header */}
-                        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
-                                    <ShieldCheck size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="m-0 text-base font-extrabold text-white">
-                                        {editingTeacher
-                                            ? `Configure Teacher RBAC & Profile — ${editingTeacher.name}`
-                                            : 'Register New Teacher & Configure RBAC'}
-                                    </h3>
-                                    <div className="text-xs text-slate-300">
-                                        Assign department (JHS/SHS), qualified subjects, system permissions, and 9-class daily cap
-                                    </div>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsModalOpen(false)}
-                                className="bg-transparent border-0 text-slate-300 hover:text-white cursor-pointer p-1"
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
-
-                        {/* Modal Body */}
-                        <form onSubmit={handleSubmitModal} className="p-6 overflow-y-auto flex-1 space-y-6">
-                            {formError && (
-                                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold flex items-start gap-2">
-                                    <AlertTriangle size={16} className="text-red-600 shrink-0 mt-0.5" />
-                                    <span>{formError}</span>
-                                </div>
-                            )}
-
-                            {/* 1. Identity & Login Credentials */}
-                            <div>
-                                <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-3">
-                                    1. Faculty Identity &amp; Portal Login Credentials
-                                </h4>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Full Name *
-                                        </label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder="e.g. Maria Clara Santos"
-                                            value={formData.name}
-                                            onChange={(e) =>
-                                                setFormData({ ...formData, name: e.target.value })
-                                            }
-                                            className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Employee ID *
-                                        </label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder="e.g. ANHS-T-2026-001"
-                                            value={formData.employee_id}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    employee_id: e.target.value,
-                                                })
-                                            }
-                                            className="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Official DepEd / Portal Email *
-                                        </label>
-                                        <input
-                                            type="email"
-                                            required
-                                            placeholder="teacher.name@deped.gov.ph"
-                                            value={formData.email}
-                                            onChange={(e) =>
-                                                setFormData({ ...formData, email: e.target.value })
-                                            }
-                                            className="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            {editingTeacher
-                                                ? 'Reset Login Password (Optional)'
-                                                : 'Initial Portal Password *'}
-                                        </label>
-                                        <div className="relative">
-                                            <input
-                                                type={showPassword ? 'text' : 'password'}
-                                                required={!editingTeacher}
-                                                placeholder={
-                                                    editingTeacher
-                                                        ? 'Leave blank to keep existing password'
-                                                        : 'Default: password123'
-                                                }
-                                                value={formData.password}
-                                                onChange={(e) =>
-                                                    setFormData({
-                                                        ...formData,
-                                                        password: e.target.value,
-                                                    })
-                                                }
-                                                className="w-full pl-3.5 pr-9 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPassword((prev) => !prev)}
-                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-transparent border-0 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                            >
-                                                {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* 2. Department Assignment & Cross-Department Transfer */}
-                            <div>
-                                <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-3">
-                                    2. Department Assignment &amp; Grade Scope (RBAC Isolation)
-                                </h4>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDepartmentSwitchInForm('JHS', false)}
-                                        className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all ${
-                                            formData.department === 'JHS' &&
-                                            !formData.is_dual_department
-                                                ? 'border-blue-600 bg-blue-50/50'
-                                                : 'border-slate-200 bg-white hover:border-slate-300'
-                                        }`}
-                                    >
-                                        <div className="text-xs font-extrabold text-blue-700">
-                                            JHS Department
-                                        </div>
-                                        <div className="text-[11px] text-slate-600 mt-0.5">
-                                            Junior High (Grades 7–10)
-                                        </div>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDepartmentSwitchInForm('SHS', false)}
-                                        className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all ${
-                                            formData.department === 'SHS' &&
-                                            !formData.is_dual_department
-                                                ? 'border-purple-600 bg-purple-50/50'
-                                                : 'border-slate-200 bg-white hover:border-slate-300'
-                                        }`}
-                                    >
-                                        <div className="text-xs font-extrabold text-purple-700">
-                                            SHS Department
-                                        </div>
-                                        <div className="text-[11px] text-slate-600 mt-0.5">
-                                            Senior High (Grades 11–12)
-                                        </div>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleDepartmentSwitchInForm(formData.department, true)
-                                        }
-                                        className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all ${
-                                            formData.is_dual_department
-                                                ? 'border-emerald-600 bg-emerald-50/50'
-                                                : 'border-slate-200 bg-white hover:border-slate-300'
-                                        }`}
-                                    >
-                                        <div className="text-xs font-extrabold text-emerald-700">
-                                            Dual Department (JHS + SHS)
-                                        </div>
-                                        <div className="text-[11px] text-slate-600 mt-0.5">
-                                            Cross-Dept Access (Grades 7–12)
-                                        </div>
-                                    </button>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Faculty Rank / Position *
-                                        </label>
-                                        <select
-                                            value={formData.position}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    position: e.target.value,
-                                                })
-                                            }
-                                            className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                                        >
-                                            {DEPED_POSITIONS.map((pos) => (
-                                                <option key={pos} value={pos}>
-                                                    {pos}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Academic Specialization *
-                                        </label>
-                                        <select
-                                            value={formData.specialization}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    specialization: e.target.value,
-                                                })
-                                            }
-                                            className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                                        >
-                                            {SPECIALIZATIONS.map((s) => (
-                                                <option key={s} value={s}>
-                                                    {s}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Primary Grade Level *
-                                        </label>
-                                        <select
-                                            value={formData.assigned_grade_level}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    assigned_grade_level: Number(e.target.value),
-                                                })
-                                            }
-                                            className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                                        >
-                                            {(formData.is_dual_department
-                                                ? [7, 8, 9, 10, 11, 12]
-                                                : formData.department === 'SHS'
-                                                  ? [11, 12]
-                                                  : [7, 8, 9, 10]
-                                            ).map((g) => (
-                                                <option key={g} value={g}>
-                                                    Grade {g} ({g >= 11 ? 'SHS' : 'JHS'})
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                                            Max Classes / Day (Cap: 9)
-                                        </label>
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            max="9"
-                                            value={formData.max_classes_per_day}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    max_classes_per_day: Math.min(
-                                                        9,
-                                                        Math.max(1, Number(e.target.value || 9))
-                                                    ),
-                                                })
-                                            }
-                                            className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-600"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* 3. Authorized Subject Allocations */}
-                            <div>
-                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
-                                    <div>
-                                        <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider m-0">
-                                            3. Authorized Subjects ({formData.qualified_subject_ids.length} Selected)
-                                        </h4>
-                                        <p className="text-[11px] text-slate-500 mt-0.5 mb-0">
-                                            Only selected subjects will appear when scheduling this teacher.
-                                        </p>
-                                    </div>
-
+                    return (
+                        <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-visible">
+                            {/* Integrated Card Toolbar */}
+                            <div className="p-4 sm:p-5 flex flex-wrap items-center gap-3">
+                                <div className="relative flex-1 min-w-[220px]">
+                                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                                     <input
                                         type="text"
-                                        value={subjectSearch}
-                                        onChange={(e) => setSubjectSearch(e.target.value)}
-                                        placeholder="Filter subjects by name or code..."
-                                        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-blue-600"
+                                        value={searchQuery}
+                                        onChange={(e) => {
+                                            setSearchQuery(e.target.value);
+                                            setDirectoryPage(1);
+                                        }}
+                                        placeholder="Search teachers..."
+                                        className="w-full h-10 pl-10 pr-4 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-blue-500"
                                     />
                                 </div>
 
-                                {/* Quick Grade Select Buttons */}
-                                <div className="flex items-center gap-1.5 flex-wrap mb-2.5">
-                                    {(formData.is_dual_department
-                                        ? [7, 8, 9, 10, 11, 12]
-                                        : formData.department === 'SHS'
-                                          ? [11, 12]
-                                          : [7, 8, 9, 10]
-                                    ).map((g) => (
-                                        <button
-                                            key={g}
-                                            type="button"
-                                            onClick={() => selectAllSubjectsByGrade(g)}
-                                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border-0 cursor-pointer"
-                                        >
-                                            Toggle All Grade {g}
-                                        </button>
-                                    ))}
-                                </div>
+                                <select
+                                    value={departmentFilter}
+                                    onChange={(e) => {
+                                        setDepartmentFilter(e.target.value);
+                                        setDirectoryPage(1);
+                                    }}
+                                    className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                                >
+                                    <option value="ALL">All departments</option>
+                                    <option value="JHS">Junior High</option>
+                                    <option value="SHS">Senior High</option>
+                                    <option value="DUAL">Dual Department</option>
+                                </select>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[220px] overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-                                    {modalAllowedSubjects.map((subj) => {
-                                        const checked = formData.qualified_subject_ids.includes(
-                                            Number(subj.id)
-                                        );
-                                        return (
-                                            <label
-                                                key={subj.id}
-                                                className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                                                    checked
-                                                        ? 'bg-blue-50 border-blue-400 font-bold text-slate-900'
-                                                        : 'bg-white border-slate-200 text-slate-600'
-                                                }`}
-                                            >
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={checked}
-                                                        onChange={() => toggleFormSubject(subj.id)}
-                                                        className="w-3.5 h-3.5 accent-blue-600 shrink-0"
-                                                    />
-                                                    <div className="truncate">
-                                                        <div className="truncate text-[11px] font-bold">
-                                                            {subj.name}
-                                                        </div>
-                                                        <div className="text-[10px] text-slate-400 font-mono">
-                                                            {subj.code} &bull; G{subj.grade_level}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* 4. RBAC Permissions */}
-                            <div>
-                                <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-2.5">
-                                    4. System Access Permissions (RBAC)
-                                </h4>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    {[
-                                        {
-                                            key: 'can_encode_grades',
-                                            label: 'Encode Grades & Assessments',
-                                        },
-                                        {
-                                            key: 'is_adviser_eligible',
-                                            label: 'Classroom Adviser Eligible',
-                                        },
-                                        {
-                                            key: 'is_department_head',
-                                            label: 'Department Coordinator',
-                                        },
-                                    ].map((perm) => (
-                                        <label
-                                            key={perm.key}
-                                            className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-bold text-slate-800 cursor-pointer"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={Boolean(formData.permissions?.[perm.key])}
-                                                onChange={(e) =>
-                                                    setFormData((prev) => ({
-                                                        ...prev,
-                                                        permissions: {
-                                                            ...prev.permissions,
-                                                            [perm.key]: e.target.checked,
-                                                        },
-                                                    }))
-                                                }
-                                                className="w-4 h-4 accent-blue-600"
-                                            />
-                                            <span>{perm.label}</span>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Modal Footer */}
-                            <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
                                 <button
                                     type="button"
-                                    onClick={() => setIsModalOpen(false)}
-                                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 border-0 cursor-pointer"
+                                    onClick={() => setShowGradeFilter((prev) => !prev)}
+                                    title="Filter by grade level"
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center border cursor-pointer transition-colors ${
+                                        showGradeFilter || gradeFilter !== 'ALL'
+                                            ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                                            : 'bg-white dark:bg-[#0F172A] border-slate-200/80 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                    }`}
                                 >
-                                    Cancel
+                                    <Filter size={15} />
                                 </button>
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white border-0 cursor-pointer"
-                                >
-                                    {saving
-                                        ? 'Saving RBAC Profile...'
-                                        : editingTeacher
-                                          ? 'Save RBAC & Profile Changes'
-                                          : 'Register Teacher & Save RBAC'}
-                                </button>
+
+                                {showGradeFilter && (
+                                    <select
+                                        value={gradeFilter}
+                                        onChange={(e) => {
+                                            setGradeFilter(e.target.value);
+                                            setDirectoryPage(1);
+                                        }}
+                                        className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
+                                    >
+                                        <option value="ALL">All grades</option>
+                                        {[7, 8, 9, 10, 11, 12].map((g) => (
+                                            <option key={g} value={g}>Grade {g}</option>
+                                        ))}
+                                    </select>
+                                )}
                             </div>
-                        </form>
-                    </div>
-                </div>
+
+                            {/* Spacious Clean Table */}
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-slate-50/70 dark:bg-[#0F172A] border-y border-slate-100 dark:border-slate-800">
+                                            <th className="py-3.5 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Teacher name
+                                            </th>
+                                            <th className="py-3.5 px-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Department
+                                            </th>
+                                            <th className="py-3.5 px-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Grade
+                                            </th>
+                                            <th className="py-3.5 px-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Subjects
+                                            </th>
+                                            <th className="py-3.5 px-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                Classes
+                                            </th>
+                                            <th className="py-3.5 px-6 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">
+                                                Action
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                        {pageRows.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={6} className="py-14 text-center text-sm text-slate-400">
+                                                    No matching teachers found.
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            pageRows.map((teacher, idx) => {
+                                                const depts = getTeacherDepartments(teacher);
+                                                const isDual = depts.includes('JHS') && depts.includes('SHS');
+                                                const deptText = isDual
+                                                    ? 'JHS & SHS'
+                                                    : depts.includes('SHS')
+                                                      ? 'Senior High'
+                                                      : 'Junior High';
+                                                const gradeNum = teacher.assigned_grade_level || (depts.includes('SHS') ? 11 : 7);
+                                                const subjectCount = Array.isArray(teacher.qualified_subject_ids)
+                                                    ? teacher.qualified_subject_ids.length
+                                                    : 0;
+                                                const classCount = schedules.filter(
+                                                    (s) => Number(s.teacher_id) === Number(teacher.id)
+                                                ).length;
+
+                                                const parts = String(teacher.name || 'T').trim().split(/\s+/);
+                                                const initials = parts.length === 1
+                                                    ? parts[0].slice(0, 2).toUpperCase()
+                                                    : `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+                                                const tone = AVATAR_TONES[(startIdx + idx) % AVATAR_TONES.length];
+
+                                                return (
+                                                    <tr
+                                                        key={teacher.id}
+                                                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                                                    >
+                                                        <td className="py-5 px-6">
+                                                            <div className="flex items-center gap-3.5">
+                                                                <div className={`w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${tone}`}>
+                                                                    {initials}
+                                                                </div>
+                                                                <div className="min-w-0">
+                                                                    <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                                                        {teacher.name}
+                                                                    </div>
+                                                                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                                        {teacher.position || 'Teacher I'} · {teacher.specialization || 'General Education'}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        <td className="py-5 px-5 text-sm text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                                            {deptText}
+                                                        </td>
+
+                                                        <td className="py-5 px-5 text-sm text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                                            Grade {gradeNum}
+                                                        </td>
+
+                                                        <td className="py-5 px-5 text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                                                            {subjectCount}
+                                                        </td>
+
+                                                        <td className="py-5 px-5 text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                                                            {classCount}
+                                                        </td>
+
+                                                        <td className="py-5 px-6 text-right whitespace-nowrap">
+                                                            <div className="inline-flex items-center gap-2 relative">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleOpenEdit(teacher)}
+                                                                    className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                                                >
+                                                                    View
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setOpenActionMenuId(
+                                                                            openActionMenuId === teacher.id ? null : teacher.id
+                                                                        )
+                                                                    }
+                                                                    aria-label="More actions"
+                                                                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 bg-transparent border-0 cursor-pointer"
+                                                                >
+                                                                    <MoreHorizontal size={16} />
+                                                                </button>
+
+                                                                {openActionMenuId === teacher.id && (
+                                                                    <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 z-40 text-left">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setOpenActionMenuId(null);
+                                                                                handleOpenEdit(teacher);
+                                                                            }}
+                                                                            className="w-full px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 bg-transparent border-0 cursor-pointer text-left"
+                                                                        >
+                                                                            Edit faculty profile
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setOpenActionMenuId(null);
+                                                                                setSelectedTeacherId(teacher.id);
+                                                                                setWorkspaceTab('allocations');
+                                                                            }}
+                                                                            className="w-full px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 bg-transparent border-0 cursor-pointer text-left"
+                                                                        >
+                                                                            Allocate subjects
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setOpenActionMenuId(null);
+                                                                                setSelectedTeacherId(teacher.id);
+                                                                                setWorkspaceTab('schedule');
+                                                                            }}
+                                                                            className="w-full px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 bg-transparent border-0 cursor-pointer text-left"
+                                                                        >
+                                                                            View timetable
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Clean Pagination Footer */}
+                            <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-4">
+                                <div className="text-xs text-slate-500 dark:text-slate-400">
+                                    {filteredTeachers.length === 0
+                                        ? 'Showing 0 teachers'
+                                        : `Showing ${startIdx + 1}–${Math.min(filteredTeachers.length, startIdx + DIRECTORY_PAGE_SIZE)} of ${filteredTeachers.length} teachers`}
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={safePage <= 1}
+                                        onClick={() => setDirectoryPage((p) => Math.max(1, p - 1))}
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 bg-transparent border-0 cursor-pointer"
+                                    >
+                                        <ChevronLeft size={15} />
+                                    </button>
+                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            onClick={() => setDirectoryPage(pageNum)}
+                                            className={`w-8 h-8 rounded-lg text-xs font-semibold cursor-pointer border-0 ${
+                                                safePage === pageNum
+                                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
+                                                    : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                            }`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        disabled={safePage >= totalPages}
+                                        onClick={() => setDirectoryPage((p) => Math.min(totalPages, p + 1))}
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 bg-transparent border-0 cursor-pointer"
+                                    >
+                                        <ChevronRight size={15} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()
             )}
+
+            {/* =================================================================
+               TABBED CLASSROOM DETAILS MODAL (SCHEDULES, STUDENTS, ADVISER)
+               ================================================================= */}
+            <ClassroomDetailsModal
+                isOpen={Boolean(selectedClassroomModal)}
+                classroom={selectedClassroomModal}
+                fallbackSchedules={schedules}
+                onClose={() => setSelectedClassroomModal(null)}
+            />
+
+            {/* =================================================================
+               CLEAN 5-TAB EDIT / ADD FACULTY PROFILE MODAL
+               ================================================================= */}
+            <EditFacultyModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                editingTeacher={editingTeacher}
+                formData={formData}
+                setFormData={setFormData}
+                formError={formError}
+                saving={saving}
+                onSubmit={handleSubmitModal}
+                positions={DEPED_POSITIONS}
+                specializations={SPECIALIZATIONS}
+                modalAllowedSubjects={modalAllowedSubjects}
+                subjectSearch={subjectSearch}
+                setSubjectSearch={setSubjectSearch}
+                onToggleSubject={toggleFormSubject}
+                onToggleGradeSubjects={selectAllSubjectsByGrade}
+                onDepartmentChange={(deptKey) => {
+                    if (deptKey === "DUAL") {
+                        handleDepartmentSwitchInForm(formData.department || "JHS", true);
+                    } else {
+                        handleDepartmentSwitchInForm(deptKey, false);
+                    }
+                }}
+            />
         </div>
     );
 }

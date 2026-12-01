@@ -63,6 +63,18 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // 3. Strict Portal Role Isolation Check
+        if (!empty($credentials['expected_role']) && $user->role !== $credentials['expected_role']) {
+            $expectedLabel = ucfirst($credentials['expected_role']);
+            $actualLabel = ucfirst($user->role);
+
+            return response()->json([
+                'success' => false,
+                'status' => 'unauthorized_role',
+                'message' => "Access denied. This login page is for {$expectedLabel} accounts only. Your account is registered as {$actualLabel}.",
+            ], 403);
+        }
+
         // 4. Establish Authenticated Session
         Auth::login($user);
         $request->session()->regenerate();

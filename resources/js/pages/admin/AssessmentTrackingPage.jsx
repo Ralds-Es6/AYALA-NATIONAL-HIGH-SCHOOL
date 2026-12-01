@@ -174,144 +174,118 @@ export default function AssessmentTrackingPage() {
         return <LoadingSpinner text="Analyzing school-wide assessment and performance data..." />;
     }
 
+    const hasGradedData = Number(summary.total_graded || 0) > 0;
+
     return (
         <div className="space-y-6">
-            {/* ─── Level 1: Page Header (60-30-10 Hierarchy) ─────────────────────────── */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-                        <span>DepEd Mastery &amp; Academic Analytics</span>
+                    <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                        Workspace / Academic operations
                     </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight m-0">
-                        Student Assessment &amp; Performance Tracking
+                    <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                        Assessment analytics
                     </h1>
-                    <p className="text-xs text-slate-500 font-medium mt-1 mb-0">
-                        School-wide monitoring of learner assessment results, subject mastery rates, and academic intervention watchlists.
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                        Understand coverage without treating missing grades as zero.
                     </p>
                 </div>
             </div>
 
-            {/* ─── KPI Summary Row (Lively Elevated Cards with Hover Lift) ─── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 group">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-slate-500">Assessments Defined</span>
-                        <div className="w-8 h-8 rounded-xl bg-blue-50/90 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <FileText size={16} />
-                        </div>
+            {/* Clean Underline Tabs */}
+            <div className="border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-6 overflow-x-auto">
+                {[
+                    { id: 'subjects', label: 'Subject performance' },
+                    { id: 'classes', label: 'Classrooms & sections' },
+                    { id: 'at_risk', label: `Academic watchlist (${at_risk_students.length})` },
+                    { id: 'gradebook', label: 'Quarterly gradebook' },
+                ].map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${
+                            activeTab === tab.id
+                                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* Search Bar Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[240px] max-w-md">
+                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        placeholder="Search subject, classroom, or learner..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-blue-500"
+                    />
+                </div>
+                {!hasGradedData && (
+                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                        No grade data recorded
+                    </span>
+                )}
+            </div>
+
+            {/* 4 Clean KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Average grade</div>
+                    <div className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 tabular-nums">
+                        {hasGradedData && summary.average_grade ? `${summary.average_grade}%` : '—'}
                     </div>
-                    <div className="text-2xl font-black text-slate-900 tracking-tight">{summary.total_assessments} Tasks</div>
-                    <div className="text-[11px] font-medium text-slate-400 mt-1">Quizzes, exams, performance tasks</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                        {hasGradedData ? 'Across evaluated submissions' : 'No evaluated grades'}
+                    </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 group">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-slate-500">Scores Recorded</span>
-                        <div className="w-8 h-8 rounded-xl bg-amber-50/90 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <Activity size={16} />
-                        </div>
+                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Pass rate</div>
+                    <div className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 tabular-nums">
+                        {hasGradedData ? `${summary.overall_pass_rate}%` : '—'}
                     </div>
-                    <div className="text-2xl font-black text-slate-900 tracking-tight">{summary.total_graded} Grades</div>
-                    <div className="text-[11px] font-medium text-slate-400 mt-1">Student submissions evaluated</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                        {hasGradedData ? '≥75% DepEd passing benchmark' : 'No eligible denominator yet'}
+                    </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 group">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-slate-500">Institutional Pass Rate</span>
-                        <div className="w-8 h-8 rounded-xl bg-emerald-50/90 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <CheckCircle2 size={16} />
-                        </div>
+                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Grade coverage</div>
+                    <div className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 tabular-nums">
+                        {summary.total_graded}
                     </div>
-                    <div className="text-2xl font-black text-emerald-600 tracking-tight">{summary.overall_pass_rate}%</div>
-                    <div className="text-[11px] font-semibold text-emerald-600 mt-1">&ge;75% DepEd mastery benchmark</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                        Recorded grade items
+                    </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 group">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-slate-500">Academic Watchlist</span>
-                        <div className="w-8 h-8 rounded-xl bg-rose-50/90 text-rose-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                            <AlertTriangle size={16} />
-                        </div>
+                <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Assessment tasks</div>
+                    <div className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 tabular-nums">
+                        {summary.total_assessments}
                     </div>
-                    <div className={`text-2xl font-black tracking-tight ${summary.at_risk_count > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                        {summary.at_risk_count} Students
+                    <div className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+                        {summary.total_assessments > 0 ? 'Defined across subjects' : 'No assessments recorded'}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-400 mt-1">Requiring remedial intervention</div>
                 </div>
             </div>
 
-            {/* ─── Unified Tab Switcher & Search Bar ─────────────────────────────────── */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1 flex-wrap">
-                    <button 
-                        type="button"
-                        onClick={() => setActiveTab('subjects')}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer border-0 ${
-                            activeTab === 'subjects'
-                                ? 'bg-blue-600 text-white shadow-xs'
-                                : 'bg-transparent text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                        <BookOpen size={14} />
-                        <span>Subject Breakdown</span>
-                    </button>
-                    <button 
-                        type="button"
-                        onClick={() => setActiveTab('classes')}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer border-0 ${
-                            activeTab === 'classes'
-                                ? 'bg-blue-600 text-white shadow-xs'
-                                : 'bg-transparent text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                        <Layers size={14} />
-                        <span>Classrooms &amp; Sections</span>
-                    </button>
-                    <button 
-                        type="button"
-                        onClick={() => setActiveTab('at_risk')}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer border-0 ${
-                            activeTab === 'at_risk'
-                                ? 'bg-blue-600 text-white shadow-xs'
-                                : 'bg-transparent text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                        <AlertTriangle size={14} />
-                        <span>Academic Watchlist ({at_risk_students.length})</span>
-                    </button>
-                    <button 
-                        type="button"
-                        onClick={() => setActiveTab('gradebook')}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer border-0 ${
-                            activeTab === 'gradebook'
-                                ? 'bg-blue-600 text-white shadow-xs'
-                                : 'bg-transparent text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                        <Award size={14} />
-                        <span>Quarterly Gradebook (SF-9) Inspection</span>
-                    </button>
+            {/* Missing is not failing notice */}
+            <div className="rounded-2xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <span className="text-xs font-bold text-blue-900 dark:text-blue-300">Missing is not failing: </span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400">
+                        Unevaluated results remain —. Averages and pass rates follow existing DepEd grading rules and valid recorded scores.
+                    </span>
                 </div>
-
-                {activeTab !== 'gradebook' && (
-                    <div className="relative min-w-[280px]">
-                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder={
-                                activeTab === 'subjects' 
-                                    ? "Search subject code or name..." 
-                                    : activeTab === 'classes' 
-                                    ? "Search section or grade level..." 
-                                    : "Search student name, LRN or section..."
-                            }
-                            className="w-full pl-9 pr-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-600 transition-all placeholder:text-slate-400"
-                        />
-                    </div>
-                )}
             </div>
 
             {/* TAB 0: Admin Gradebook Inspection (Read-Only) */}

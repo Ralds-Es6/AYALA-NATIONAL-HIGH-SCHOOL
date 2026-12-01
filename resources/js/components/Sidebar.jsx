@@ -2,118 +2,68 @@ import React, { useState, useEffect } from 'react';
 import {
     LayoutGrid,
     Calendar,
-    CalendarCheck,
-    Clock,
-    Layers,
-    Users,
-    GraduationCap,
+    CalendarDays,
     BookOpen,
-    MapPin,
-    Award,
-    TrendingUp,
-    FileText,
-    Send,
-    Mail,
-    LogOut,
-    X,
-    ChevronLeft,
-    ChevronRight,
-    ChevronDown,
+    Users,
     ShieldCheck,
+    BarChart3,
+    FileText,
+    Bell,
+    X,
+    HelpCircle,
+    MoreHorizontal,
+    School,
+    Award,
+    MessageSquare,
 } from 'lucide-react';
 
-// ─── Role Metadata ────────────────────────────────────────────────────────────
-const ROLE_CONFIG = {
+export const PORTAL_META = {
     admin: {
-        badge: 'ADMINISTRATOR PORTAL',
-        roleLabel: 'System Administrator',
-        subtitle: 'Academic Operations Suite',
-        title: 'Ayala National HS',
+        portalPill: 'Administrator portal',
+        shortLabel: 'Administrator',
+        breadcrumb: 'Workspace / Academic operations',
     },
     teacher: {
-        badge: 'FACULTY PORTAL',
-        roleLabel: 'Faculty Member',
-        subtitle: 'Academic Operations Suite',
-        title: 'Ayala National HS',
+        portalPill: 'Faculty portal',
+        shortLabel: 'Faculty',
+        breadcrumb: 'Workspace / Teaching',
     },
     student: {
-        badge: 'LEARNER PORTAL',
-        roleLabel: 'Enrolled Learner',
-        subtitle: 'Academic Operations Suite',
-        title: 'Ayala National HS',
+        portalPill: 'Student portal',
+        shortLabel: 'Student',
+        breadcrumb: 'Workspace / Learning',
     },
 };
 
-// ─── Navigation by Role (With Hover Descriptions) ─────────────────────────────
-const getNavSections = (role) => {
+export const getNavSectionsForRole = (role) => {
     if (role === 'admin') {
         return [
             {
-                title: 'OVERVIEW',
+                title: 'WORKSPACE',
                 items: [
-                    {
-                        id: 'dashboard',
-                        label: 'Dashboard',
-                        description: 'School KPIs & active sessions',
-                        icon: LayoutGrid,
-                    },
+                    { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
                 ],
             },
             {
-                title: 'ACADEMIC & SCHEDULING',
+                title: 'ACADEMIC PLANNING',
                 items: [
-                    {
-                        id: 'students',
-                        label: 'Class Sections & Schedules',
-                        description: 'Sections, rosters & timetables',
-                        icon: GraduationCap,
-                    },
-                    {
-                        id: 'loads',
-                        label: 'Curriculum & Loads',
-                        description: 'Subject loads & 30h DepEd cap',
-                        icon: Layers,
-                    },
+                    { id: 'students', label: 'Class sections', icon: Calendar },
+                    { id: 'loads', label: 'Daily subject assignments', icon: BookOpen },
                 ],
             },
             {
-                title: 'FACULTY MANAGEMENT',
+                title: 'FACULTY',
                 items: [
-                    {
-                        id: 'teachers',
-                        label: 'Faculty Directory',
-                        description: 'Teacher accounts & profiles',
-                        icon: Users,
-                    },
-                    {
-                        id: 'teacher-rbac',
-                        label: 'Subject Qualifications',
-                        description: 'JHS/SHS department & subjects',
-                        icon: ShieldCheck,
-                    },
+                    { id: 'teachers', label: 'Faculty directory', icon: Users },
+                    { id: 'teacher-rbac', label: 'Teaching permissions', icon: ShieldCheck },
                 ],
             },
             {
-                title: 'EVALUATION & REPORTS',
+                title: 'RECORDS & INSIGHTS',
                 items: [
-                    {
-                        id: 'assessment-tracking',
-                        label: 'Assessment Analytics',
-                        description: 'Student grades & mastery rates',
-                        icon: TrendingUp,
-                    },
-                    {
-                        id: 'reports',
-                        label: 'DepEd Forms & Reports',
-                        description: 'Official SF-7 & timetable reports',
-                        icon: FileText,
-                    },
-                    {
-                        id: 'notifications',
-                        label: 'Notification Logs',
-                        description: 'Automated email alert audit',
-                        icon: Mail,
-                    },
+                    { id: 'assessment-tracking', label: 'Assessment analytics', icon: BarChart3 },
+                    { id: 'reports', label: 'Forms & reports', icon: FileText },
+                    { id: 'notifications', label: 'Notifications', icon: Bell },
                 ],
             },
         ];
@@ -122,526 +72,253 @@ const getNavSections = (role) => {
     if (role === 'teacher') {
         return [
             {
-                title: 'OVERVIEW',
+                title: 'WORKSPACE',
                 items: [
-                    {
-                        id: 'dashboard',
-                        label: 'Faculty Overview',
-                        description: 'View your daily teaching summary, assigned classes, and upcoming periods.',
-                        icon: LayoutGrid,
-                    },
+                    { id: 'dashboard', label: 'My overview', icon: LayoutGrid },
                 ],
             },
             {
-                title: 'TEACHING SCHEDULES',
+                title: 'TEACHING',
                 items: [
-                    {
-                        id: 'schedule',
-                        label: 'Weekly Timetable',
-                        description: 'Full Monday–Friday visual grid of your assigned teaching periods.',
-                        icon: CalendarCheck,
-                    },
-                    {
-                        id: 'agenda',
-                        label: 'Daily Agenda',
-                        description: 'Day-by-day timeline of classes, rooms, and subjects.',
-                        icon: Clock,
-                    },
-                    {
-                        id: 'loads',
-                        label: 'Assigned Teaching Loads',
-                        description: 'Review your official DepEd subject allocations and weekly teaching hours.',
-                        icon: Layers,
-                    },
+                    { id: 'schedule', label: 'Weekly timetable', icon: Calendar },
+                    { id: 'agenda', label: 'Daily agenda', icon: CalendarDays },
+                    { id: 'loads', label: 'My teaching loads', icon: BookOpen },
                 ],
             },
             {
-                title: 'EVALUATION & LEARNERS',
+                title: 'LEARNERS & EVALUATION',
                 items: [
-                    {
-                        id: 'assessments',
-                        label: 'Assessments & Grades',
-                        description: 'Encode quarterly DepEd Form 138 (SF-9) grades and manage tasks.',
-                        icon: Award,
-                    },
-                    {
-                        id: 'students',
-                        label: 'Class Masterlist (SF-1)',
-                        description: 'View enrolled learners & class masterlist across your assigned sections.',
-                        icon: Users,
-                    },
-                    {
-                        id: 'feedback',
-                        label: 'Student Guidance',
-                        description: 'Send academic guidance notes and progress feedback directly to learners.',
-                        icon: Send,
-                    },
+                    { id: 'assessments', label: 'Gradebook', icon: BarChart3 },
+                    { id: 'students', label: 'Class masterlist', icon: Users },
+                    { id: 'feedback', label: 'Student guidance', icon: ShieldCheck },
                 ],
             },
         ];
     }
 
-    // Student
     return [
         {
-            title: 'OVERVIEW',
+            title: 'WORKSPACE',
             items: [
-                {
-                    id: 'dashboard',
-                    label: 'Learner Overview',
-                    description: 'Your personal academic summary, today’s classes, and classroom advisory info.',
-                    icon: LayoutGrid,
-                },
+                { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
             ],
         },
         {
-            title: 'MY SCHEDULE',
+            title: 'ACADEMICS',
             items: [
-                {
-                    id: 'timetables',
-                    label: 'Class Schedules',
-                    description: 'View and print your inherited classroom weekly timetable and daily schedule.',
-                    icon: Calendar,
-                    hasDropdown: true,
-                    dropdownKey: 'timetables',
-                    subItems: [
-                        {
-                            id: 'schedule',
-                            label: 'Weekly Class Timetable',
-                            description: 'Complete Monday–Friday timetable inherited from your enrolled classroom.',
-                            icon: CalendarCheck,
-                        },
-                        {
-                            id: 'agenda',
-                            label: 'Daily Period Agenda',
-                            description: 'Focused list of class periods and room venues for each school day.',
-                            icon: Clock,
-                        },
-                    ],
-                },
+                { id: 'schedule', label: 'Weekly schedule', icon: Calendar },
+                { id: 'agenda', label: 'Daily agenda', icon: CalendarDays },
+                { id: 'subjects', label: 'Subjects', icon: BookOpen },
+                { id: 'classroom', label: 'My classroom', icon: School },
             ],
         },
         {
-            title: 'CURRICULUM & EVALUATION',
+            title: 'PERFORMANCE',
             items: [
-                {
-                    id: 'subjects',
-                    label: 'Enrolled Subjects',
-                    description: 'Complete list of your core, applied, and specialized subjects with instructors.',
-                    icon: BookOpen,
-                },
-                {
-                    id: 'classroom',
-                    label: 'Classroom & Advisory',
-                    description: 'Details on your assigned section, room venue, class adviser, and classmates.',
-                    icon: MapPin,
-                },
-                {
-                    id: 'assessments',
-                    label: 'Grades & Evaluations',
-                    description: 'Monitor your recorded scores, subject mastery, and quarterly academic standing.',
-                    icon: Award,
-                },
-                {
-                    id: 'feedback',
-                    label: 'Teacher Guidance Notes',
-                    description: 'Read academic feedback and consultation notes from your subject teachers.',
-                    icon: FileText,
-                },
+                { id: 'assessments', label: 'Grades & report card', icon: Award },
+                { id: 'feedback', label: 'Teacher guidance', icon: MessageSquare },
             ],
         },
     ];
 };
 
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function Sidebar({
     currentUser,
     activeTab,
     onNavigateTab,
     isOpenMobile = false,
     onCloseMobile,
-    onLogout,
+    onOpenShortcuts,
 }) {
-    const [openDropdowns, setOpenDropdowns] = useState({ timetables: true });
-    const [isCollapsed, setIsCollapsed] = useState(() => {
-        try {
-            return localStorage.getItem('ayala_sidebar_collapsed') === 'true';
-        } catch {
-            return false;
-        }
-    });
-
-    // Hover Tooltip State for Icon-Only Mode (and rich description preview)
-    const [hoveredItem, setHoveredItem] = useState(null);
+    const role = currentUser?.role || 'admin';
+    const meta = PORTAL_META[role] || PORTAL_META.admin;
+    const sections = getNavSectionsForRole(role);
 
     useEffect(() => {
-        try {
-            localStorage.setItem('ayala_sidebar_collapsed', String(isCollapsed));
-        } catch {
-            // ignore storage errors
-        }
-        setHoveredItem(null);
-    }, [isCollapsed]);
+        if (!isOpenMobile) return;
+        const handleKey = (e) => {
+            if (e.key === 'Escape' && onCloseMobile) onCloseMobile();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [isOpenMobile, onCloseMobile]);
 
-    const role = currentUser?.role || 'admin';
-    const config = ROLE_CONFIG[role] || ROLE_CONFIG.admin;
-    const sections = getNavSections(role);
-
-    const toggleDropdown = (key) =>
-        setOpenDropdowns(prev => ({ ...prev, [key]: !prev[key] }));
-
-    const isAnySubActive = (subItems = []) =>
-        subItems.some(sub =>
-            activeTab === sub.id ||
-            (sub.id === 'schedules' && activeTab?.startsWith('schedules'))
-        );
-
-    const handleNavigate = (tabId) => {
-        setHoveredItem(null);
-        onNavigateTab(tabId);
+    const handleSelect = (tabId) => {
+        if (onNavigateTab) onNavigateTab(tabId);
         if (onCloseMobile) onCloseMobile();
     };
 
-    const handleMouseEnterItem = (e, item, sectionTitle) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setHoveredItem({
-            ...item,
-            sectionTitle,
-            top: rect.top + rect.height / 2,
-            left: rect.right + 12,
-        });
+    const isItemActive = (itemId) => {
+        if (activeTab === itemId) return true;
+        if (role === 'admin' && itemId === 'loads' && activeTab === 'workload') return true;
+        if (role === 'admin' && itemId === 'students' && activeTab?.startsWith('schedules')) return false;
+        return false;
     };
 
-    const handleMouseLeaveItem = () => {
-        setHoveredItem(null);
-    };
-
-    const userInitial = currentUser?.name?.charAt(0).toUpperCase() || 'A';
-
-    // Effective collapsed state (never collapsed when mobile drawer is open)
-    const collapsed = isCollapsed && !isOpenMobile;
-
-    return (
-        <>
-            {/* Mobile backdrop */}
-            {isOpenMobile && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        background: 'rgba(0, 0, 0, 0.65)',
-                        backdropFilter: 'blur(4px)',
-                        zIndex: 40,
-                    }}
-                    onClick={onCloseMobile}
-                />
-            )}
-
-            <aside
-                style={{
-                    width: collapsed ? '5.25rem' : '18.25rem',
-                    transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    padding: 0,
-                    flexShrink: 0,
-                    position: 'relative',
-                    overflow: 'visible',
-                    userSelect: 'none',
-                }}
-                className={`sidebar ${isOpenMobile ? 'mobile-open' : ''} ${collapsed ? 'sidebar-collapsed' : ''}`}
-            >
-                {/* ── Brand Header ── */}
-                <div className={`relative ${collapsed ? 'px-3 pt-5 pb-5' : 'px-5 pt-6 pb-5'} border-b border-slate-200/80 transition-all`}>
-                    <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between gap-3 mb-3.5'}`}>
-                        <div className="flex items-center gap-3.5 min-w-0">
-                            {/* 44x44px Brand Emblem */}
-                            <div
-                                onClick={() => collapsed && setIsCollapsed(false)}
-                                title={collapsed ? 'Click to expand sidebar' : config.title}
-                                className={`w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black text-sm tracking-tight shrink-0 shadow-sm ${
-                                    collapsed ? 'cursor-pointer hover:bg-blue-700 transition-colors' : ''
-                                }`}
-                            >
-                                AN
-                            </div>
-
-                            {/* School Name & Suite Subtitle */}
-                            {!collapsed && (
-                                <div className="flex-1 min-w-0">
-                                    <span className="text-base font-black text-slate-900 tracking-tight block leading-tight">
-                                        {config.title}
-                                    </span>
-                                    <span className="text-xs text-slate-500 font-semibold block truncate mt-0.5">
-                                        {config.subtitle}
-                                    </span>
-                                </div>
-                            )}
+    const sidebarInner = (
+        <div className="flex flex-col h-full bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 select-none">
+            {/* Brand Header */}
+            <div className="px-5 pt-5 pb-4">
+                <div className="flex items-start justify-between gap-2">
+                    <div>
+                        <div className="text-[15px] font-black tracking-tight text-blue-600 dark:text-blue-400 leading-tight">
+                            AYALA
                         </div>
-
-                        {/* Close button only on Mobile Drawer */}
-                        {isOpenMobile && (
-                            <button
-                                type="button"
-                                onClick={onCloseMobile}
-                                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                            >
-                                <X size={18} />
-                            </button>
-                        )}
+                        <div className="text-[13px] font-bold text-slate-900 dark:text-white leading-snug mt-0.5">
+                            National High School
+                        </div>
+                        <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-0.5">
+                            Academic Operations Suite
+                        </div>
                     </div>
-
-                    {/* Portal Role Pill (Full vs Icon-Only) */}
-                    {!collapsed ? (
-                        <div className="flex items-center gap-2.5 bg-blue-50/90 border border-blue-200/80 rounded-xl px-3.5 py-2.5">
-                            <ShieldCheck size={16} className="text-blue-600 shrink-0" />
-                            <span className="text-[11px] font-extrabold text-blue-700 tracking-wider uppercase truncate">
-                                {config.badge}
-                            </span>
-                        </div>
-                    ) : (
-                        <div
-                            title={config.badge}
-                            className="mt-3 flex items-center justify-center bg-blue-50/90 border border-blue-200/80 rounded-xl py-2"
-                        >
-                            <ShieldCheck size={16} className="text-blue-600" />
-                        </div>
-                    )}
-
-                    {/* ── Floating Circular Edge Toggle Button (Straddles Right Sidebar Border Below "ADMINISTRATOR PORTAL") ── */}
-                    {!isOpenMobile && (
+                    {isOpenMobile && (
                         <button
                             type="button"
-                            onClick={() => setIsCollapsed(prev => !prev)}
-                            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                            style={{
-                                position: 'absolute',
-                                right: '-14px',
-                                bottom: '-14px',
-                                zIndex: 50,
-                            }}
-                            className="sidebar-edge-toggle w-7 h-7 rounded-full bg-blue-600 hover:bg-blue-700 text-white border-2 border-white flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md hover:scale-110"
+                            onClick={onCloseMobile}
+                            aria-label="Close navigation"
+                            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
-                            {collapsed ? (
-                                <ChevronRight size={15} strokeWidth={3} />
-                            ) : (
-                                <ChevronLeft size={15} strokeWidth={3} />
-                            )}
+                            <X size={18} />
                         </button>
                     )}
                 </div>
 
-                {/* ── Primary Navigation Menu ── */}
-                <div className={`custom-scrollbar-minimal flex-1 overflow-y-auto overflow-x-hidden ${collapsed ? 'px-2.5 py-5 space-y-4' : 'px-4 py-5 space-y-6'}`}>
-                    {sections.map((sec, sIdx) => (
-                        <div key={sec.title || sIdx}>
-                            {/* Section Category Header */}
-                            {!collapsed ? (
-                                <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5 px-3.5">
-                                    {sec.title}
-                                </div>
-                            ) : (
-                                sIdx > 0 && <div className="h-px bg-slate-200/80 my-2 mx-2" />
-                            )}
-
-                            {/* Section Items */}
-                            <div className="space-y-1.5">
-                                {sec.items.map(item => {
-                                    const Icon = item.icon;
-
-                                    if (item.hasDropdown) {
-                                        const isOpen = openDropdowns[item.dropdownKey];
-                                        const childActive = isAnySubActive(item.subItems);
-
-                                        if (collapsed) {
-                                            return (
-                                                <React.Fragment key={item.id}>
-                                                    {(item.subItems || []).map(sub => {
-                                                        const SubIcon = sub.icon;
-                                                        const isSubActive = activeTab === sub.id;
-                                                        return (
-                                                            <button
-                                                                key={sub.id}
-                                                                type="button"
-                                                                onClick={() => handleNavigate(sub.id)}
-                                                                onMouseEnter={(e) => handleMouseEnterItem(e, sub, sec.title)}
-                                                                onMouseLeave={handleMouseLeaveItem}
-                                                                className={`group relative flex items-center justify-center w-full h-11 rounded-xl transition-all cursor-pointer ${
-                                                                    isSubActive
-                                                                        ? 'bg-blue-600 text-white shadow-sm'
-                                                                        : 'text-slate-600 hover:bg-blue-50/80 hover:text-blue-700'
-                                                                }`}
-                                                            >
-                                                                <SubIcon
-                                                                    size={20}
-                                                                    strokeWidth={isSubActive ? 2.25 : 1.9}
-                                                                    className={`shrink-0 transition-colors ${
-                                                                        isSubActive
-                                                                            ? 'text-white'
-                                                                            : 'text-slate-400 group-hover:text-blue-600'
-                                                                    }`}
-                                                                />
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </React.Fragment>
-                                            );
-                                        }
-
-                                        return (
-                                            <div key={item.id}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleDropdown(item.dropdownKey)}
-                                                    onMouseEnter={(e) => handleMouseEnterItem(e, item, sec.title)}
-                                                    onMouseLeave={handleMouseLeaveItem}
-                                                    className={`group flex items-center gap-3.5 w-full px-4 py-3 rounded-xl text-sm transition-all text-left cursor-pointer ${
-                                                        childActive
-                                                            ? 'bg-blue-50 text-blue-700 font-extrabold'
-                                                            : 'text-slate-600 font-bold hover:bg-blue-50/80 hover:text-blue-700'
-                                                    }`}
-                                                >
-                                                    <Icon
-                                                        size={19}
-                                                        className={`shrink-0 transition-colors ${
-                                                            childActive
-                                                                ? 'text-blue-600'
-                                                                : 'text-slate-400 group-hover:text-blue-600'
-                                                        }`}
-                                                    />
-                                                    <span className="flex-1 truncate">
-                                                        {item.label}
-                                                    </span>
-                                                    {isOpen ? (
-                                                        <ChevronDown size={16} className="text-slate-400 shrink-0" />
-                                                    ) : (
-                                                        <ChevronRight size={16} className="text-slate-400 shrink-0" />
-                                                    )}
-                                                </button>
-
-                                                {isOpen && (
-                                                    <div className="ml-5 mt-1.5 mb-1.5 pl-3.5 border-l-2 border-slate-200 space-y-1">
-                                                        {(item.subItems || []).map(sub => {
-                                                            const SubIcon = sub.icon;
-                                                            const isSubActive = activeTab === sub.id;
-                                                            return (
-                                                                <button
-                                                                    key={sub.id}
-                                                                    type="button"
-                                                                    onClick={() => handleNavigate(sub.id)}
-                                                                    onMouseEnter={(e) => handleMouseEnterItem(e, sub, sec.title)}
-                                                                    onMouseLeave={handleMouseLeaveItem}
-                                                                    className={`group flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-[13px] transition-all text-left cursor-pointer ${
-                                                                        isSubActive
-                                                                            ? 'bg-blue-600 text-white font-extrabold shadow-xs'
-                                                                            : 'text-slate-600 font-semibold hover:bg-blue-50/80 hover:text-blue-700'
-                                                                    }`}
-                                                                >
-                                                                    <SubIcon
-                                                                        size={16}
-                                                                        className={`shrink-0 transition-colors ${
-                                                                            isSubActive
-                                                                                ? 'text-white'
-                                                                                : 'text-slate-400 group-hover:text-blue-600'
-                                                                        }`}
-                                                                    />
-                                                                    <span className="flex-1 truncate">
-                                                                        {sub.label}
-                                                                    </span>
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    }
-
-                                    // Regular Nav Item
-                                    const isActive = activeTab === item.id ||
-                                        (item.id === 'schedules' && activeTab?.startsWith('schedules')) ||
-                                        (item.id === 'loads' && activeTab === 'workload');
-
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => handleNavigate(item.id)}
-                                            onMouseEnter={(e) => handleMouseEnterItem(e, item, sec.title)}
-                                            onMouseLeave={handleMouseLeaveItem}
-                                            className={`group relative flex items-center ${
-                                                collapsed ? 'justify-center px-0 h-11' : 'gap-3.5 px-4 py-3'
-                                            } w-full rounded-xl text-sm transition-all text-left cursor-pointer ${
-                                                isActive
-                                                    ? 'bg-blue-600 text-white font-extrabold shadow-sm'
-                                                    : 'text-slate-600 font-bold hover:bg-blue-50/80 hover:text-blue-700'
-                                            }`}
-                                        >
-                                            <Icon
-                                                size={collapsed ? 20 : 19}
-                                                strokeWidth={isActive ? 2.25 : 1.9}
-                                                className={`shrink-0 transition-colors ${
-                                                    isActive
-                                                        ? 'text-white'
-                                                        : 'text-slate-400 group-hover:text-blue-600'
-                                                }`}
-                                            />
-                                            {!collapsed && (
-                                                <span className="flex-1 truncate">
-                                                    {item.label}
-                                                </span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    ))}
+                {/* Portal Pill */}
+                <div className="mt-4 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200/60 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300">
+                    {meta.portalPill}
                 </div>
+            </div>
 
-                {/* ── Footer (DepEd Badge Only — Redundant User Profile Removed) ── */}
-                {!collapsed && (
-                    <div className="p-4 border-t border-slate-100 bg-white">
-                        <div className="px-4 py-3 bg-slate-50 rounded-2xl border border-slate-200/80">
-                            <div className="flex items-center gap-2 text-[11px] font-extrabold text-emerald-600 uppercase tracking-wider mb-0.5">
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                <span>DEPED REGION IX</span>
-                            </div>
-                            <div className="font-extrabold text-slate-800 text-xs">
-                                S.Y. 2026–2027 · Quarter 1
-                            </div>
+            {/* Grouped Navigation */}
+            <nav className="flex-1 overflow-y-auto custom-scrollbar-minimal px-3 py-2 space-y-5">
+                {sections.map((section) => (
+                    <div key={section.title}>
+                        <div className="px-3 mb-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
+                            {section.title}
+                        </div>
+                        <div className="space-y-0.5">
+                            {section.items.map((item) => {
+                                const Icon = item.icon;
+                                const active = isItemActive(item.id);
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => handleSelect(item.id)}
+                                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all cursor-pointer border-0 text-left ${
+                                            active
+                                                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-semibold'
+                                                : 'bg-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+                                        }`}
+                                    >
+                                        <Icon
+                                            size={16}
+                                            strokeWidth={active ? 2.2 : 1.8}
+                                            className={active ? 'text-blue-600 dark:text-blue-400 shrink-0' : 'text-slate-400 dark:text-slate-500 shrink-0'}
+                                        />
+                                        <span className="truncate">{item.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
-                )}
+                ))}
+            </nav>
+
+            {/* Footer */}
+            <div className="px-5 py-4 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+                <div>
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        S.Y. 2026–2027
+                    </div>
+                    <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                        DepEd Region IX · Quarter 1
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (onCloseMobile) onCloseMobile();
+                        if (onOpenShortcuts) onOpenShortcuts();
+                    }}
+                    className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-transparent border-0 p-0 cursor-pointer transition-colors"
+                >
+                    <HelpCircle size={13} />
+                    <span>Help &amp; keyboard shortcuts</span>
+                </button>
+            </div>
+        </div>
+    );
+
+    // Mobile Bottom Navigation items (matching mobile Figma frames)
+    const mobileBottomItems = role === 'teacher'
+        ? [
+            { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
+            { id: 'agenda', label: 'Agenda', icon: CalendarDays },
+            { id: 'assessments', label: 'Gradebook', icon: BarChart3 },
+        ]
+        : role === 'admin'
+            ? [
+                { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
+                { id: 'students', label: 'Sections', icon: Calendar },
+                { id: 'loads', label: 'Loads', icon: BookOpen },
+            ]
+            : [
+                { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
+                { id: 'agenda', label: 'Agenda', icon: CalendarDays },
+                { id: 'assessments', label: 'Grades', icon: Award },
+            ];
+
+    return (
+        <>
+            {/* Desktop Sticky Sidebar */}
+            <aside className="hidden lg:flex sidebar no-print">
+                {sidebarInner}
             </aside>
 
-            {/* ── Floating Hover Tooltip Card (Shows Icon Title & Description) ── */}
-            {hoveredItem && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        top: `${hoveredItem.top}px`,
-                        left: `${hoveredItem.left}px`,
-                        transform: 'translateY(-50%)',
-                        zIndex: 9999,
-                        pointerEvents: 'none',
-                    }}
-                    className="w-64 rounded-2xl p-3.5 shadow-xl border bg-slate-900 text-white border-slate-700/90 transition-opacity duration-150"
-                >
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 mb-0.5">
-                        {hoveredItem.sectionTitle}
+            {/* Mobile Drawer */}
+            {isOpenMobile && (
+                <div className="fixed inset-0 z-50 lg:hidden flex">
+                    <div
+                        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+                        onClick={onCloseMobile}
+                    />
+                    <div className="relative w-[260px] max-w-[82vw] h-full shadow-2xl z-10">
+                        {sidebarInner}
                     </div>
-                    <div className="text-sm font-black text-white leading-snug mb-1">
-                        {hoveredItem.label}
-                    </div>
-                    {hoveredItem.description && (
-                        <p className="text-xs text-slate-300 font-medium leading-relaxed m-0">
-                            {hoveredItem.description}
-                        </p>
-                    )}
                 </div>
             )}
+
+            {/* Mobile Bottom Navigation Bar */}
+            <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around no-print">
+                {mobileBottomItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = isItemActive(item.id);
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => handleSelect(item.id)}
+                            className={`flex flex-col items-center justify-center gap-0.5 px-3.5 py-1.5 rounded-xl text-[11px] font-medium border-0 cursor-pointer transition-colors ${
+                                active
+                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-semibold'
+                                    : 'bg-transparent text-slate-500 dark:text-slate-400'
+                            }`}
+                        >
+                            <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+                            <span>{item.label}</span>
+                        </button>
+                    );
+                })}
+                <button
+                    type="button"
+                    onClick={() => onCloseMobile ? onCloseMobile(true) : null}
+                    className="flex flex-col items-center justify-center gap-0.5 px-3.5 py-1.5 rounded-xl text-[11px] font-medium bg-transparent text-slate-500 dark:text-slate-400 border-0 cursor-pointer"
+                >
+                    <MoreHorizontal size={18} />
+                    <span>More</span>
+                </button>
+            </nav>
         </>
     );
 }

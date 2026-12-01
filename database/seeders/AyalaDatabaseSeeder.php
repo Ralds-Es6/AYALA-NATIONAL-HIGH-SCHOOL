@@ -2,7 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Schedule;
+use App\Models\SchoolClass;
+use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Teacher;
+use App\Models\TeachingLoad;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +16,29 @@ class AyalaDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // 0. Remove any leftover personal/test records related to Gerald Quinto
+        $rmTeacherIds = Teacher::where('name', 'like', '%Gerald%')
+            ->orWhere('name', 'like', '%Quinto%')
+            ->orWhere('email', 'like', '%gerald%')
+            ->orWhere('email', 'like', '%quinto%')
+            ->pluck('id');
+        if ($rmTeacherIds->isNotEmpty()) {
+            SchoolClass::whereIn('adviser_id', $rmTeacherIds)->update(['adviser_id' => null]);
+            Schedule::whereIn('teacher_id', $rmTeacherIds)->delete();
+            TeachingLoad::whereIn('teacher_id', $rmTeacherIds)->delete();
+            Teacher::whereIn('id', $rmTeacherIds)->delete();
+        }
+        Student::where('name', 'like', '%Gerald%')
+            ->orWhere('name', 'like', '%Quinto%')
+            ->orWhere('email', 'like', '%gerald%')
+            ->orWhere('email', 'like', '%quinto%')
+            ->delete();
+        User::where('name', 'like', '%Gerald%')
+            ->orWhere('name', 'like', '%Quinto%')
+            ->orWhere('email', 'like', '%gerald%')
+            ->orWhere('email', 'like', '%quinto%')
+            ->delete();
+
         // 1. Master Administrator Account for Ayala National High School
         User::updateOrCreate(
             ['email' => 'admin@anhs.edu.ph'],
@@ -88,6 +116,122 @@ class AyalaDatabaseSeeder extends Seeder
 
         foreach ($subjectsData as $s) {
             Subject::updateOrCreate(['code' => $s['code']], $s);
+        }
+
+        // 3. Seed Default Faculty Account (Maria Santos)
+        $math7 = Subject::where('code', 'MATH7')->first();
+        $math8 = Subject::where('code', 'MATH8')->first();
+        $qualifiedSubjectIds = array_values(array_filter([
+            $math7?->id,
+            $math8?->id,
+        ]));
+
+        $teacherUser = User::updateOrCreate(
+            ['email' => 'm.santos@anhs.edu.ph'],
+            [
+                'name' => 'Maria Santos',
+                'password' => Hash::make('password'),
+                'role' => 'teacher',
+                'account_status' => 'active',
+                'must_change_password' => false,
+            ]
+        );
+
+        $teacher = Teacher::updateOrCreate(
+            ['email' => 'm.santos@anhs.edu.ph'],
+            [
+                'user_id' => $teacherUser->id,
+                'employee_id' => 'ANHS-T-2026-101',
+                'name' => 'Maria Santos',
+                'position' => 'Teacher I',
+                'specialization' => 'Mathematics',
+                'department' => 'JHS',
+                'departments' => ['JHS'],
+                'assigned_grade_level' => 7,
+                'qualified_subject_ids' => $qualifiedSubjectIds,
+                'permissions' => [
+                    'can_encode_grades' => true,
+                    'is_adviser_eligible' => true,
+                    'is_department_head' => false,
+                ],
+                'max_weekly_hours' => 30,
+                'max_classes_per_day' => 9,
+            ]
+        );
+
+        // 4. Seed Default Class Section (Grade 7 - Narra)
+        $section = SchoolClass::updateOrCreate(
+            ['name' => 'Grade 7 - Narra'],
+            [
+                'grade_level' => 7,
+                'section' => 'Narra',
+                'track' => 'Junior High School',
+                'strand' => 'JHS General',
+                'room' => 'Room 101',
+                'adviser_id' => $teacher->id,
+                'max_capacity' => 45,
+                'shift' => 'Whole Day Shift',
+                'operating_days' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+            ]
+        );
+
+        // 5. Seed Default Student Account (Andrea Alvarez)
+        $studentUser = User::updateOrCreate(
+            ['email' => 'student@anhs.edu.ph'],
+            [
+                'name' => 'Andrea Alvarez',
+                'password' => Hash::make('password'),
+                'role' => 'student',
+                'account_status' => 'active',
+                'must_change_password' => false,
+            ]
+        );
+
+        Student::updateOrCreate(
+            ['email' => 'student@anhs.edu.ph'],
+            [
+                'user_id' => $studentUser->id,
+                'lrn' => '120260700001',
+                'name' => 'Andrea Alvarez',
+                'school_class_id' => $section->id,
+                'track' => 'Junior High School',
+                'strand' => 'JHS General',
+                'document_type' => 'Certificate of Registration (COR)',
+                'verified_at' => now(),
+            ]
+        );
+
+        // 6. Seed Sample Subject Assignment & Schedule so Teacher & Student Portals have live data
+        if ($math7) {
+            $load = TeachingLoad::updateOrCreate(
+                [
+                    'teacher_id' => $teacher->id,
+                    'subject_id' => $math7->id,
+                    'school_class_id' => $section->id,
+                    'academic_year' => '2026-2027',
+                    'semester_or_quarter' => '1st Quarter',
+                ],
+                [
+                    'teaching_hours' => 4,
+                ]
+            );
+
+            foreach (['Monday', 'Wednesday', 'Friday'] as $day) {
+                Schedule::updateOrCreate(
+                    [
+                        'school_class_id' => $section->id,
+                        'day_of_week' => $day,
+                        'start_time' => '08:30:00',
+                    ],
+                    [
+                        'teaching_load_id' => $load->id,
+                        'teacher_id' => $teacher->id,
+                        'subject_id' => $math7->id,
+                        'end_time' => '09:30:00',
+                        'room' => 'Room 101',
+                    ]
+                );
+            }
         }
     }
 }

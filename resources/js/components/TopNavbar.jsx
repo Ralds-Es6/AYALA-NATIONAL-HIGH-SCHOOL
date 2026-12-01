@@ -54,7 +54,9 @@ export default function TopNavbar({
                 {/* Brand */}
                 <div className="top-navbar-brand">
                     <div className="top-navbar-brand-icon">
-                        <img src="/assets/backgrounds/ayala-logo.jpeg" alt="Ayala NHS logo" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '50%' }} />
+                        <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#2563EB', color: '#FFFFFF', fontWeight: 900, fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            AN
+                        </div>
                     </div>
                     <div className="top-navbar-brand-text">
                         <h1>Ayala National High School</h1>

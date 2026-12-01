@@ -115,6 +115,44 @@ class AssessmentController extends Controller
     }
 
     /**
+     * Display a single assessment with grades.
+     */
+    public function show(Assessment $assessment): JsonResponse
+    {
+        $assessment->load(['teacher', 'subject', 'schoolClass', 'grades.student']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $assessment,
+        ]);
+    }
+
+    /**
+     * Update an existing assessment.
+     */
+    public function update(Request $request, Assessment $assessment): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['sometimes', 'string', 'max:255'],
+            'type' => ['sometimes', 'string'],
+            'quarter' => ['sometimes', 'string'],
+            'max_score' => ['sometimes', 'numeric', 'min:1'],
+            'passing_score' => ['sometimes', 'numeric', 'min:0'],
+            'assessment_date' => ['nullable', 'date'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $assessment->update($validated);
+        $assessment->load(['teacher', 'subject', 'schoolClass']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Assessment updated successfully.',
+            'data' => $assessment,
+        ]);
+    }
+
+    /**
      * Get grading sheet with all students in class and current scores.
      */
     public function getGradingSheet(Assessment $assessment): JsonResponse

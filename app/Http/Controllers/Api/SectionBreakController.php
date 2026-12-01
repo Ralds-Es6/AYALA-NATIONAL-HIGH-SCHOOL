@@ -49,6 +49,17 @@ class SectionBreakController extends Controller
     }
 
     /**
+     * Display a single section break.
+     */
+    public function show(SectionBreak $sectionBreak): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $sectionBreak->load('schoolClass'),
+        ]);
+    }
+
+    /**
      * Store a newly created break or breaks across multiple days.
      */
     public function store(Request $request): JsonResponse

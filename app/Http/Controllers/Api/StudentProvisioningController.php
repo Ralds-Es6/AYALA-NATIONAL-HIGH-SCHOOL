@@ -352,6 +352,50 @@ class StudentProvisioningController extends Controller
     }
 
     /**
+     * Reset a student's portal credentials with a fresh temporary password.
+     */
+    public function resetCredentials(Student $student): JsonResponse
+    {
+        $tempPassword = 'ANHS-' . date('Y') . '!' . str_pad((string) random_int(100, 999), 3, '0', STR_PAD_LEFT);
+
+        if ($student->user) {
+            $student->user->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+            $student->user->must_change_password = true;
+            $student->user->save();
+        } else {
+            $user = \App\Models\User::create([
+                'name' => $student->name,
+                'email' => $student->email,
+                'password' => \Illuminate\Support\Facades\Hash::make($tempPassword),
+                'role' => 'student',
+                'account_status' => 'active',
+                'must_change_password' => true,
+            ]);
+            $student->user_id = $user->id;
+            $student->save();
+        }
+
+        $student->load(['schoolClass', 'user']);
+
+        return response()->json([
+            'success' => true,
+            'status' => 'success',
+            'message' => "Temporary credentials reset for {$student->name}.",
+            'student' => $student,
+            'credentials' => [
+                'name' => $student->name,
+                'lrn' => $student->lrn,
+                'email' => $student->email,
+                'temporary_password' => $tempPassword,
+                'must_change_password' => true,
+                'class_name' => $student->schoolClass?->name,
+                'track' => $student->track,
+                'strand' => $student->strand,
+            ],
+        ]);
+    }
+
+    /**
      * Get timetable schedule for a specific student's enrolled section.
      */
     public function getStudentSchedule(Student $student): JsonResponse

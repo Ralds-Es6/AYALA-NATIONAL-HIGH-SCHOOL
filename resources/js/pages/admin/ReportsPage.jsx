@@ -27,6 +27,8 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
     const [selectedEntityId, setSelectedEntityId] = useState(classes[0]?.id || '');
     const [selectedSubjectId, setSelectedSubjectId] = useState(subjects[0]?.id || '');
     const [selectedQuarter, setSelectedQuarter] = useState('1st Quarter');
+    const [paperSize, setPaperSize] = useState('A4');
+    const [orientation, setOrientation] = useState('Landscape');
 
     // Fetch report data
     const loadReport = async () => {
@@ -71,109 +73,97 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
 
     return (
         <div className="space-y-6">
-            {/* ─── Page Header (Matching Screenshot 6) ────── */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+            {/* Page Header (Hidden on print) */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 no-print">
                 <div>
-                    <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-600" />
-                        <span>Official Institutional Records</span>
+                    <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                        Workspace / Academic operations
                     </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight m-0">
-                        Academic &amp; Scheduling Reports Center
+                    <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                        Forms &amp; reports
                     </h1>
-                    <p className="text-xs text-slate-500 font-medium mt-1 mb-0">
-                        Generate, review and print official academic schedules, grading master sheets and institutional summaries.
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                        Choose an approved report and review it before printing.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                    <button 
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer border-0"
-                        onClick={() => window.print()}
-                        disabled={loading || !reportData}
-                    >
-                        <Printer size={15} />
-                        <span>Print Official Report</span>
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer border-0 shrink-0"
+                    onClick={() => window.print()}
+                    disabled={loading || !reportData}
+                >
+                    <Printer size={15} />
+                    <span>Print report</span>
+                </button>
             </div>
 
-            {/* Control Panel (Hidden during Print) */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs no-print space-y-4">
-                {/* Report Type Selector */}
-                <div className="inline-flex p-1 bg-slate-100/80 rounded-xl gap-1 flex-wrap">
+            {/* Clean Underline Tabs */}
+            <div className="border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-6 overflow-x-auto no-print">
+                {[
+                    { id: 'schedules', label: 'Timetable schedule' },
+                    { id: 'assessments', label: 'Class assessment master sheet' },
+                    { id: 'summary', label: 'Institutional performance' },
+                ].map((tab) => (
                     <button
+                        key={tab.id}
                         type="button"
-                        onClick={() => setReportType('schedules')}
-                        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                            reportType === 'schedules'
-                                ? 'bg-blue-50 text-blue-700 font-extrabold border border-blue-200/60 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900 bg-transparent'
+                        onClick={() => setReportType(tab.id)}
+                        className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${
+                            reportType === tab.id
+                                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                     >
-                        <span>Timetable Schedules Report</span>
+                        {tab.label}
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => setReportType('assessments')}
-                        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                            reportType === 'assessments'
-                                ? 'bg-blue-50 text-blue-700 font-extrabold border border-blue-200/60 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                        }`}
-                    >
-                        <span>Class Assessment Master Sheet</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setReportType('summary')}
-                        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border-0 ${
-                            reportType === 'summary'
-                                ? 'bg-blue-50 text-blue-700 font-extrabold border border-blue-200/60 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                        }`}
-                    >
-                        <span>Institutional Performance Summary</span>
-                    </button>
-                </div>
+                ))}
+            </div>
 
-                {/* Filter Options for active report */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+            {/* 2-Column Layout: Left Report Settings + Right Live Document Preview */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left: Report Settings */}
+                <aside className="lg:col-span-3 bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-4 no-print">
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white m-0">
+                        Report settings
+                    </h2>
+
                     {reportType === 'schedules' && (
                         <>
-                            <div className="form-group" style={{ marginBottom: 0, minWidth: '160px' }}>
-                                <label className="form-label" style={{ fontSize: '0.75rem' }}>Schedule By</label>
-                                <select 
-                                    className="form-control"
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    Schedule by
+                                </label>
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
                                     value={scheduleFilterType}
                                     onChange={(e) => {
                                         setScheduleFilterType(e.target.value);
-                                        setSelectedEntityId(e.target.value === 'class' ? classes[0]?.id : teachers[0]?.id);
+                                        setSelectedEntityId(e.target.value === 'class' ? (classes[0]?.id || '') : (teachers[0]?.id || ''));
                                     }}
                                 >
-                                    <option value="class">Class Section</option>
-                                    <option value="teacher">Faculty Member</option>
+                                    <option value="class">Class section</option>
+                                    <option value="teacher">Faculty member</option>
                                 </select>
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: 0, minWidth: '220px' }}>
-                                <label className="form-label" style={{ fontSize: '0.75rem' }}>
-                                    {scheduleFilterType === 'class' ? 'Select Section' : 'Select Faculty'}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    {scheduleFilterType === 'class' ? 'Class section' : 'Faculty member'}
                                 </label>
-                                <select 
-                                    className="form-control"
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
                                     value={selectedEntityId}
                                     onChange={(e) => setSelectedEntityId(e.target.value)}
                                 >
-                                    {scheduleFilterType === 'class' ? (
-                                        classes.map((c) => (
+                                    <option value="">Institutional master schedule</option>
+                                    {scheduleFilterType === 'class'
+                                        ? classes.map((c) => (
                                             <option key={c.id} value={c.id}>{c.name} (Grade {c.grade_level})</option>
                                         ))
-                                    ) : (
-                                        teachers.map((t) => (
-                                            <option key={t.id} value={t.id}>{t.name} ({t.position})</option>
-                                        ))
-                                    )}
+                                        : teachers.map((t) => (
+                                            <option key={t.id} value={t.id}>{t.name}</option>
+                                        ))}
                                 </select>
                             </div>
                         </>
@@ -181,10 +171,12 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
 
                     {reportType === 'assessments' && (
                         <>
-                            <div className="form-group" style={{ marginBottom: 0, minWidth: '180px' }}>
-                                <label className="form-label" style={{ fontSize: '0.75rem' }}>Class Section</label>
-                                <select 
-                                    className="form-control"
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    Class section
+                                </label>
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
                                     value={selectedEntityId}
                                     onChange={(e) => setSelectedEntityId(e.target.value)}
                                 >
@@ -194,10 +186,12 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
                                 </select>
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: 0, minWidth: '180px' }}>
-                                <label className="form-label" style={{ fontSize: '0.75rem' }}>Subject Curriculum</label>
-                                <select 
-                                    className="form-control"
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    Subject curriculum
+                                </label>
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
                                     value={selectedSubjectId}
                                     onChange={(e) => setSelectedSubjectId(e.target.value)}
                                 >
@@ -207,10 +201,12 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
                                 </select>
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: 0, minWidth: '140px' }}>
-                                <label className="form-label" style={{ fontSize: '0.75rem' }}>Grading Quarter</label>
-                                <select 
-                                    className="form-control"
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    Grading quarter
+                                </label>
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
                                     value={selectedQuarter}
                                     onChange={(e) => setSelectedQuarter(e.target.value)}
                                 >
@@ -222,14 +218,57 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
                             </div>
                         </>
                     )}
-                </div>
-            </div>
 
-            {/* Official Report Document Area */}
-            {loading || !reportData ? (
-                <LoadingSpinner text="Compiling official report dataset..." />
-            ) : (
-                <div className="panel printable-sheet" style={{ background: '#FFFFFF', padding: '2rem' }}>
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            Paper size
+                        </label>
+                        <select
+                            className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
+                            value={paperSize}
+                            onChange={(e) => setPaperSize(e.target.value)}
+                        >
+                            <option value="A4">A4</option>
+                            <option value="Letter">Letter</option>
+                            <option value="Legal">Legal</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            Orientation
+                        </label>
+                        <select
+                            className="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
+                            value={orientation}
+                            onChange={(e) => setOrientation(e.target.value)}
+                        >
+                            <option value="Landscape">Landscape</option>
+                            <option value="Portrait">Portrait</option>
+                        </select>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Print preview
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
+                            {paperSize} · {orientation}
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                            Review the official document layout on the right before printing.
+                        </p>
+                    </div>
+                </aside>
+
+                {/* Right: Official Report Document Canvas */}
+                <div className="lg:col-span-9 bg-slate-100/80 dark:bg-[#0F172A] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6">
+                    {loading || !reportData ? (
+                        <div className="bg-white dark:bg-[#131C31] rounded-xl p-12">
+                            <LoadingSpinner text="Compiling official report dataset..." />
+                        </div>
+                    ) : (
+                        <div className="bg-white text-slate-900 rounded-xl shadow-xs border border-slate-200/80 printable-sheet" style={{ padding: '2rem' }}>
                     {/* DepEd & School Formal Report Header */}
                     <div style={{ textAlign: 'center', borderBottom: '2px solid #0F2744', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
                         <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)' }}>
@@ -417,6 +456,8 @@ export default function ReportsPage({ teachers = [], classes = [], subjects = []
                     </div>
                 </div>
             )}
+                </div>
+            </div>
         </div>
     );
 }

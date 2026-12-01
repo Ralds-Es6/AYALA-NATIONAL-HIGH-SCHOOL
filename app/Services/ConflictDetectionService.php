@@ -158,6 +158,33 @@ class ConflictDetectionService
             }
         }
 
+        // 4. Break Conflict: Class cannot overlap with a scheduled section or school-wide break
+        if ($schoolClassId > 0) {
+            $breakConflict = \App\Models\SectionBreak::where('day_of_week', $dayOfWeek)
+                ->where(function ($q) use ($schoolClassId) {
+                    $q->where('school_class_id', $schoolClassId)
+                      ->orWhereNull('school_class_id');
+                })
+                ->where('start_time', '<', $endTime)
+                ->where('end_time', '>', $startTime)
+                ->first();
+
+            if ($breakConflict) {
+                $conflicts[] = [
+                    'type' => 'break',
+                    'title' => 'Scheduled Break Overlap',
+                    'message' => sprintf(
+                        'Cannot schedule class during "%s" on %s from %s to %s.',
+                        $breakConflict->name,
+                        $breakConflict->day_of_week,
+                        $format12h($breakConflict->start_time),
+                        $format12h($breakConflict->end_time)
+                    ),
+                    'conflicting_break' => $breakConflict,
+                ];
+            }
+        }
+
         return [
             'has_conflict' => count($conflicts) > 0,
             'conflicts' => $conflicts,

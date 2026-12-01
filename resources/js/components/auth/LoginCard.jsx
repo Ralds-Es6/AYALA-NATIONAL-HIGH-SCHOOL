@@ -6,11 +6,20 @@ import { Mail, Lock, Eye, EyeOff, ArrowLeft, AlertCircle, Loader2, Info } from '
  * Shared, minimal sign-in card used by the Admin, Teacher and Student portals.
  * Keeps the three login pages visually consistent and professional.
  */
-const PORTALS = [
-    { key: 'admin', label: 'Admin', path: '/admin/login' },
-    { key: 'teacher', label: 'Teacher', path: '/teacher/login' },
-    { key: 'student', label: 'Student', path: '/student/login' },
-];
+const ROLE_BADGE = {
+    admin: {
+        label: 'Administrator Portal',
+        classes: 'bg-blue-50 text-blue-700 border-blue-200/80',
+    },
+    teacher: {
+        label: 'Faculty Portal',
+        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+    },
+    student: {
+        label: 'Student Portal',
+        classes: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+    },
+};
 
 export default function LoginCard({
     role,
@@ -61,11 +70,9 @@ export default function LoginCard({
             <div className="auth-shell">
                 {/* Brand */}
                 <header className="auth-brand">
-                    <img
-                        src="/assets/backgrounds/ayala-logo.jpeg"
-                        alt="Ayala National High School logo"
-                        className="auth-logo"
-                    />
+                    <div className="w-10 h-10 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center shrink-0">
+                        AN
+                    </div>
                     <div className="auth-brand-text">
                         <span className="auth-brand-name">Ayala National High School</span>
                         <span className="auth-brand-sub">Scheduling &amp; Assessment System</span>
@@ -73,21 +80,15 @@ export default function LoginCard({
                 </header>
 
                 <section className="auth-card" aria-labelledby="auth-title">
-                    {/* Portal switcher */}
-                    <div className="auth-tabs" role="tablist" aria-label="Select portal">
-                        {PORTALS.map((p) => (
-                            <button
-                                key={p.key}
-                                id={`portal-tab-${p.key}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={p.key === role}
-                                className={`auth-tab ${p.key === role ? 'active' : ''}`}
-                                onClick={() => p.key !== role && onNavigatePortal(p.path)}
-                            >
-                                {p.label}
-                            </button>
-                        ))}
+                    {/* Dedicated Single-Portal Identity Badge (Isolated per Role) */}
+                    <div className="mb-4">
+                        <span
+                            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                                (ROLE_BADGE[role] || ROLE_BADGE.admin).classes
+                            }`}
+                        >
+                            {(ROLE_BADGE[role] || ROLE_BADGE.admin).label}
+                        </span>
                     </div>
 
                     <div className="auth-heading">

@@ -341,347 +341,287 @@ export default function TeacherPortal({ activeTab = 'dashboard', onNavigateTab }
     const isOverload = assignedHours > maxWeeklyHours;
     const workloadPct = Math.min(100, Math.round((assignedHours / maxWeeklyHours) * 100));
 
-    return (
-        <div>
-            {/* Header Greeting & Page Title */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 mb-6 shadow-xs">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
-                    <div>
-                        <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">
-                            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                            <span>DepEd Faculty Workload &amp; Schedule</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.025em', margin: 0 }}>
-                                {currentTab === 'dashboard' ? `Academic Operations Dashboard` : (
-                                    currentTab === 'schedule' ? 'Weekly Teaching Timetable' :
-                                    currentTab === 'agenda' ? 'Daily Period Agenda' :
-                                    currentTab === 'loads' ? 'Assigned Curriculum Loads' :
-                                    currentTab === 'assessments' ? 'Assessments & DepEd SF-9 Gradebook' :
-                                    currentTab === 'feedback' ? 'Student Guidance & Advisories' :
-                                    currentTab === 'students' ? 'Enrolled Learners & Class Masterlist' :
-                                    `Faculty Operations`
-                                )}
-                            </h1>
-                            <Badge variant="teal">DepEd Faculty</Badge>
-                        </div>
-                        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.35rem', marginBottom: 0 }}>
-                            {teacher.name} &bull; {teacher.position || 'Teacher I'} &bull; Specialization: <span style={{ color: 'var(--royal-bright)', fontWeight: 700 }}>{teacher.specialization || 'General Education'}</span>
-                        </p>
-                    </div>
+    const upNextSession = todaysSchedules[0] || schedules[0] || null;
+    const pendingGradingTasks = assessments.filter((a) => {
+        const total = a.stats?.total_students ?? 0;
+        const graded = a.stats?.graded_count ?? 0;
+        return total === 0 || graded < total;
+    });
+    const todayPretty = new Date().toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    });
 
-                    <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+    const pageHeaderMeta = {
+        dashboard: { title: 'My overview', subtitle: 'Your classes, grading tasks, and teaching day at a glance.' },
+        schedule: { title: 'Weekly timetable', subtitle: 'An aligned view of your assigned teaching sessions.' },
+        agenda: { title: 'Daily agenda', subtitle: todayPretty },
+        loads: { title: 'My teaching loads', subtitle: 'Your assigned subjects, sections, and weekly contact hours.' },
+        assessments: { title: 'Assessments & gradebook', subtitle: 'Tab / Enter to move · Blue = changed · — = ungraded · Calculated fields are read-only.' },
+        students: { title: 'Class masterlist', subtitle: 'Learner records within your authorized sections.' },
+        feedback: { title: 'Student guidance', subtitle: 'Share academic notes and advisories with learners.' },
+    }[currentTab] || { title: 'My overview', subtitle: 'Your classes, grading tasks, and teaching day at a glance.' };
+
+    const goToTab = (tab) => {
+        setLocalTab(tab);
+        if (onNavigateTab) onNavigateTab(tab);
+    };
+
+    return (
+        <div className="space-y-6">
+            {/* Clean Page Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 no-print">
+                <div>
+                    <div className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                        Workspace / Teaching
+                    </div>
+                    <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight m-0 leading-tight">
+                        {pageHeaderMeta.title}
+                    </h1>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                        {pageHeaderMeta.subtitle}
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                    {currentTab === 'schedule' || currentTab === 'students' ? (
                         <button
-                            className="btn btn-secondary btn-sm"
+                            type="button"
                             onClick={() => window.print()}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
-                            title="Print official teaching timetable"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 cursor-pointer transition-colors"
                         >
                             <Printer size={15} />
-                            <span>Print Timetable</span>
+                            <span>{currentTab === 'students' ? 'Print masterlist' : 'Print timetable'}</span>
                         </button>
+                    ) : currentTab === 'assessments' ? (
                         <button
-                            className="btn btn-primary btn-sm"
+                            type="button"
                             onClick={() => setIsCreateModalOpen(true)}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer border-0 transition-colors"
                         >
-                            <Plus size={15} />
-                            <span>New Assessment</span>
+                            <Plus size={16} />
+                            <span>New assessment</span>
                         </button>
-                    </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => goToTab('assessments')}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer border-0 transition-colors"
+                        >
+                            <span>Open gradebook</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* SUB TAB 1: Dashboard Overview */}
+            {/* SUB TAB 1: My Overview (Matching Batch 1 #7) */}
             {currentTab === 'dashboard' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    <div className="stats-grid">
-                        <StatCard 
-                            title="Total Faculty"
-                            value={1}
-                            subtitle="DepEd teaching staff"
-                            icon={Users}
-                            iconColor="#2563EB"
-                            onClick={() => {
-                                setLocalTab('loads');
-                                if (onNavigateTab) onNavigateTab('loads');
-                            }}
-                        />
-
-                        <StatCard 
-                            title="Active Classrooms"
-                            value={distinctClasses}
-                            unit="sections"
-                            subtitle="Junior & Senior High School"
-                            icon={BookOpen}
-                            iconColor="#059669"
-                            onClick={() => {
-                                setLocalTab('students');
-                                if (onNavigateTab) onNavigateTab('students');
-                            }}
-                        />
-
-                        <StatCard 
-                            title="Weekly Contact Hours"
-                            value={assignedHours}
-                            unit="hrs"
-                            subtitle={`Across ${schedules.length} class sessions`}
-                            icon={Clock}
-                            iconColor="#6366F1"
-                            onClick={() => {
-                                setLocalTab('loads');
-                                if (onNavigateTab) onNavigateTab('loads');
-                            }}
-                        />
-
-                        <StatCard 
-                            title="Schedule Health"
-                            value={isOverload ? 1 : 0}
-                            unit={isOverload ? 'overload' : 'conflicts'}
-                            subtitle={isOverload ? 'Exceeding 30h standard' : '100% conflict-free'}
-                            subtitleColor={isOverload ? '#DC2626' : '#16A34A'}
-                            icon={isOverload ? AlertCircle : CheckCircle}
-                            iconColor={isOverload ? '#DC2626' : '#16A34A'}
-                            onClick={() => {
-                                setLocalTab('schedule');
-                                if (onNavigateTab) onNavigateTab('schedule');
-                            }}
-                        />
-                    </div>
-
-                    {/* 60 / 40 Split Grid: Class Timetable & Faculty Workload */}
-                    <div className="dashboard-grid-two" style={{ marginBottom: 0 }}>
-                        {/* 1. Class Timetable Panel */}
-                        <div className="panel bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col m-0 shadow-xs">
-                            {/* Header */}
+                <div className="space-y-6">
+                    {/* Top Row: UP NEXT Hero Card (8 cols) + My Weekly Workload (4 cols) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        {/* Royal Blue UP NEXT Card */}
+                        <div className="lg:col-span-8 rounded-2xl bg-[#1E3A8A] text-white p-6 sm:p-7 flex flex-col justify-between min-h-[168px] relative overflow-hidden">
                             <div>
-                                <div className="flex items-center gap-2.5">
-                                    <h3 className="text-base font-extrabold text-slate-900 tracking-tight m-0">
-                                        Class Timetable
-                                    </h3>
-                                    <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200/80">
-                                        {dashboardDaySchedules.length} classes
-                                    </span>
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                                    {upNextSession
+                                        ? `UP NEXT · ${String(upNextSession.start_time || '').slice(0, 5)}–${String(upNextSession.end_time || '').slice(0, 5)}`
+                                        : 'UP NEXT'}
                                 </div>
-                                <p className="text-xs text-slate-500 font-medium mt-0.5 mb-0">
-                                    Scheduled academic sessions for {dashboardDay}
-                                </p>
+                                <h2 className="text-2xl sm:text-[26px] font-bold text-white tracking-tight mt-2 mb-1">
+                                    {upNextSession?.subject?.name || 'No upcoming session today'}
+                                </h2>
+                                <div className="text-sm text-blue-100/90">
+                                    {upNextSession
+                                        ? `${upNextSession.school_class?.name || upNextSession.schoolClass?.name || 'Section'}${upNextSession.room ? ` · ${upNextSession.room}` : ''}`
+                                        : 'Your assigned classes will appear here once scheduled.'}
+                                </div>
                             </div>
 
-                            {/* Day Selector + Weekly Timetable Link */}
-                            <div className="flex items-center justify-between flex-wrap gap-3 my-4">
-                                <div className="inline-flex bg-slate-100 p-1 rounded-xl gap-1">
-                                    {daysOfWeek.map((day) => {
-                                        const isSelected = dashboardDay === day;
-                                        return (
-                                            <button
-                                                key={day}
-                                                type="button"
-                                                onClick={() => setDashboardDay(day)}
-                                                className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
-                                                    isSelected
-                                                        ? 'bg-blue-600 text-white font-extrabold shadow-xs'
-                                                        : 'text-slate-500 font-bold hover:text-slate-900'
-                                                }`}
-                                                title={`View schedule for ${day}`}
-                                            >
-                                                {day.substring(0, 3)}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
+                            <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+                                <span className="text-xs text-blue-200/90">{todayPretty}</span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        setLocalTab('schedule');
-                                        if (onNavigateTab) onNavigateTab('schedule');
-                                    }}
-                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
+                                    onClick={() => goToTab('assessments')}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white text-blue-700 hover:bg-blue-50 border-0 cursor-pointer transition-colors"
                                 >
-                                    <Calendar size={14} />
-                                    <span>Classroom Timetables &rarr;</span>
-                                </button>
-                            </div>
-
-                            {/* Clean 4-Column Schedule Table */}
-                            <div className="flex-1 overflow-x-auto">
-                                {dashboardDaySchedules.length > 0 ? (
-                                    <table className="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr className="border-b border-slate-200 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
-                                                <th className="pb-2.5 pr-3 w-24">Time</th>
-                                                <th className="pb-2.5 pr-3">Subject / Section</th>
-                                                <th className="pb-2.5 pr-3">Faculty</th>
-                                                <th className="pb-2.5 w-28">Location</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100">
-                                            {dashboardDaySchedules.map((item) => (
-                                                <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                                                    <td className="py-3.5 pr-3 align-top">
-                                                        <div className="text-xs font-extrabold text-slate-800">
-                                                            {item.start_time?.substring(0, 5)}
-                                                        </div>
-                                                        <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                                            – {item.end_time?.substring(0, 5)}
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-3.5 pr-3 align-top">
-                                                        <div className="text-xs font-extrabold text-slate-900">
-                                                            {item.subject?.name}
-                                                        </div>
-                                                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                                            {item.school_class?.name || 'Class Section'}
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-3.5 pr-3 align-top">
-                                                        <div className="text-xs font-bold text-slate-700">
-                                                            {teacher.name}
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-3.5 align-top">
-                                                        <div className="text-xs font-semibold text-slate-500">
-                                                            {item.room || 'Building J'}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                ) : (
-                                    <div className="text-center py-12 text-slate-500">
-                                        <Calendar size={28} className="text-slate-300 mx-auto mb-2" />
-                                        <p className="m-0 font-bold text-sm text-slate-700">No classes scheduled for {dashboardDay}</p>
-                                        <span className="text-xs text-slate-400 mt-1 block">
-                                            Select another weekday or prepare lesson materials.
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Panel Footer */}
-                            <div className="pt-4 mt-auto border-t border-slate-100 flex items-center justify-between">
-                                <span className="text-xs font-medium text-slate-500">
-                                    {dashboardDay} &bull; {dashboardDaySchedules.length} classes scheduled
-                                </span>
-                                <button 
-                                    type="button"
-                                    onClick={() => {
-                                        setLocalTab('agenda');
-                                        if (onNavigateTab) onNavigateTab('agenda');
-                                    }}
-                                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
-                                >
-                                    <span>Manage classroom timetables</span>
-                                    <ArrowRight size={14} />
+                                    <span>Open gradebook</span>
+                                    <ArrowRight size={13} />
                                 </button>
                             </div>
                         </div>
 
-                        {/* 2. Faculty Workload Distribution Panel */}
-                        <div className="panel bg-white rounded-2xl border border-slate-200/90 p-6 flex flex-col m-0 shadow-xs">
-                            {/* Header */}
+                        {/* My Weekly Workload Card */}
+                        <div className="lg:col-span-4 bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between">
                             <div>
-                                <h3 className="text-base font-extrabold text-slate-900 tracking-tight m-0">
-                                    Faculty Workload
-                                </h3>
-                                <p className="text-xs text-slate-500 font-medium mt-0.5 mb-0">
-                                    Weekly teaching hours against the DepEd 30h standard
-                                </p>
-                            </div>
-
-                            {/* Summary Metrics Box */}
-                            <div className="grid grid-cols-3 gap-3 my-4 bg-slate-100/80 p-3.5 rounded-xl border border-slate-200/60">
-                                <div>
-                                    <div className="text-xs font-bold text-amber-600">
-                                        Underload
-                                    </div>
-                                    <div className="text-2xl font-black text-amber-600 mt-0.5 leading-tight">
-                                        {isUnderload ? 1 : 0}
-                                    </div>
+                                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                    My weekly workload
                                 </div>
-                                <div>
-                                    <div className="text-xs font-bold text-slate-500">
-                                        At Capacity
-                                    </div>
-                                    <div className="text-2xl font-black text-slate-900 mt-0.5 leading-tight">
-                                        {isAtCapacity ? 1 : 0}
-                                    </div>
+                                <div className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 tabular-nums">
+                                    {assignedHours} / {maxWeeklyHours} hrs
                                 </div>
-                                <div>
-                                    <div className="text-xs font-bold text-slate-500">
-                                        Overloaded
-                                    </div>
-                                    <div className={`text-2xl font-black mt-0.5 leading-tight ${isOverload ? 'text-rose-600' : 'text-slate-900'}`}>
-                                        {isOverload ? 1 : 0}
-                                    </div>
+                                <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-4">
+                                    <div
+                                        className={`h-full rounded-full transition-all ${
+                                            isOverload ? 'bg-amber-500' : 'bg-blue-600'
+                                        }`}
+                                        style={{ width: `${workloadPct}%` }}
+                                    />
                                 </div>
                             </div>
 
-                            {/* Faculty Capacity Row */}
-                            <div className="flex flex-col gap-4 flex-1">
-                                <div>
-                                    <div className="flex items-start justify-between mb-1.5">
-                                        <div>
-                                            <div className="text-xs font-extrabold text-slate-900 leading-tight">
-                                                {teacher.name}
-                                            </div>
-                                            <div className="text-[11px] font-medium text-slate-500 mt-0.5">
-                                                {teacher.specialization || 'Mathematics'}
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-xs font-extrabold text-slate-900 leading-tight">
-                                                {assignedHours} / {maxWeeklyHours} hrs
-                                            </div>
-                                            <div className={`text-[11px] font-bold mt-0.5 ${
-                                                isOverload ? 'text-rose-600' : isUnderload ? 'text-amber-600' : 'text-emerald-600'
-                                            }`}>
-                                                {isOverload ? 'Overload' : isUnderload ? 'Underload' : 'At capacity'}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                        <div 
-                                            className={`h-full rounded-full transition-all duration-300 ${
-                                                isOverload ? 'bg-rose-500' : isUnderload ? 'bg-amber-500' : 'bg-emerald-500'
-                                            }`}
-                                            style={{ width: `${workloadPct}%` }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Callout Info Alert Box */}
-                                <div className="mt-2 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2.5">
-                                    <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                                    <span className="leading-relaxed">
-                                        {isUnderload
-                                            ? 'Underload indicates fewer than 30 assigned hours per week. Review available capacity before assigning classes.'
-                                            : isAtCapacity
-                                                ? 'Standard teaching load achieved (30h/week compliance with DepEd Order No. 007).'
-                                                : 'Teaching load exceeds standard 30 hours threshold prescribed by DepEd.'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Panel Footer */}
-                            <div className="pt-4 mt-auto border-t border-slate-100 flex items-center justify-between">
-                                <span className="text-xs font-medium text-slate-500">
-                                    Allocation / weekly capacity
+                            <div className="mt-4 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+                                <span>
+                                    {isUnderload
+                                        ? `${Math.max(0, maxWeeklyHours - assignedHours)} hours below reference`
+                                        : isAtCapacity
+                                            ? 'At 30-hour reference'
+                                            : `${assignedHours - maxWeeklyHours} hours above reference`}
                                 </span>
-                                <button 
+                                <button
                                     type="button"
-                                    onClick={() => {
-                                        setLocalTab('loads');
-                                        if (onNavigateTab) onNavigateTab('loads');
-                                    }}
-                                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
+                                    onClick={() => goToTab('loads')}
+                                    className="text-blue-600 dark:text-blue-400 font-semibold hover:underline bg-transparent border-0 p-0 cursor-pointer shrink-0"
                                 >
-                                    <span>Full monitor</span>
-                                    <ArrowRight size={14} />
+                                    View details →
                                 </button>
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Middle Row: Today's Agenda (8 cols) + Grading Tasks (4 cols) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* Today's Agenda */}
+                        <section className="lg:col-span-8 bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-base font-bold text-slate-900 dark:text-white m-0">
+                                    Today&apos;s agenda
+                                </h2>
+                                <span className="text-xs text-slate-400 dark:text-slate-500">
+                                    {dashboardDaySchedules.length} {dashboardDaySchedules.length === 1 ? 'session' : 'sessions'}
+                                </span>
+                            </div>
+
+                            {dashboardDaySchedules.length === 0 ? (
+                                <div className="py-10 text-center text-sm text-slate-400 dark:text-slate-500">
+                                    No sessions scheduled for {dashboardDay}.
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                    {dashboardDaySchedules.map((item) => (
+                                        <div key={item.id} className="py-4 first:pt-1 flex items-center justify-between gap-4">
+                                            <div className="flex items-center gap-5 min-w-0">
+                                                <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums w-24 shrink-0">
+                                                    {String(item.start_time || '').slice(0, 5)}–{String(item.end_time || '').slice(0, 5)}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                                                        {item.subject?.name || 'Subject'}
+                                                    </div>
+                                                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                        {item.school_class?.name || item.schoolClass?.name || 'Section'}
+                                                        {item.room ? ` · ${item.room}` : ''}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => goToTab('students')}
+                                                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 cursor-pointer shrink-0"
+                                            >
+                                                View class →
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="pt-4 mt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <button
+                                    type="button"
+                                    onClick={() => goToTab('schedule')}
+                                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                >
+                                    Open weekly timetable →
+                                </button>
+                            </div>
+                        </section>
+
+                        {/* Grading Tasks */}
+                        <section className="lg:col-span-4 bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-base font-bold text-slate-900 dark:text-white m-0">
+                                    Grading tasks
+                                </h2>
+                                <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                                    pendingGradingTasks.length > 0
+                                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                }`}>
+                                    {pendingGradingTasks.length} pending
+                                </span>
+                            </div>
+
+                            {pendingGradingTasks.length === 0 ? (
+                                <div className="py-8 text-center">
+                                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                        All caught up
+                                    </div>
+                                    <p className="text-xs text-slate-400 mt-1 mb-4">
+                                        Create an assessment task to begin recording scores.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsCreateModalOpen(true)}
+                                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-0 cursor-pointer"
+                                    >
+                                        + New assessment
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {pendingGradingTasks.slice(0, 4).map((task) => {
+                                        const missing = Math.max(0, (task.stats?.total_students || 0) - (task.stats?.graded_count || 0));
+                                        return (
+                                            <div key={task.id} className="pb-3.5 border-b border-slate-100 dark:border-slate-800/80 last:border-0 last:pb-0">
+                                                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                                                    {task.title}
+                                                </div>
+                                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                                    {task.subject?.name || 'Subject'} · {task.school_class?.name || task.schoolClass?.name || 'Section'}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        goToTab('assessments');
+                                                        setGradingMode('tasks');
+                                                        handleOpenGradebook(task);
+                                                    }}
+                                                    className="mt-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                                >
+                                                    {missing > 0 ? `${missing} scores missing · Continue →` : 'Open grading sheet →'}
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+
+                    {/* Bottom 3-Metric Summary Bar */}
+                    <div className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800/80">
+                        <div className="py-2 sm:py-0 sm:px-4 first:sm:pl-1">
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Assigned classes</div>
+                            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{distinctClasses}</div>
+                        </div>
+                        <div className="py-2 sm:py-0 sm:px-4">
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Weekly sessions</div>
+                            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{schedules.length}</div>
+                        </div>
+                        <div className="py-2 sm:py-0 sm:px-4">
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Assessment tasks</div>
+                            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{assessments.length}</div>
                         </div>
                     </div>
                 </div>
@@ -1184,7 +1124,7 @@ export default function TeacherPortal({ activeTab = 'dashboard', onNavigateTab }
                                 ) : (
                                     /* Fallback list */
                                     <>
-                                        <option value="1">Christian Paul Quinto (LRN: 109823456789)</option>
+                                        <option value="1">Andrea Alvarez (LRN: 120260700001)</option>
                                         <option value="2">Bea Beatrice Alonzo (LRN: 109823456790)</option>
                                         <option value="3">John Lloyd Cruz (LRN: 109823456791)</option>
                                         <option value="4">Kathryn Bernardo (LRN: 109823456792)</option>

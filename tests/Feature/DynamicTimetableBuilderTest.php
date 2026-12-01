@@ -50,13 +50,15 @@ class DynamicTimetableBuilderTest extends TestCase
             'operating_days' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
         ]);
 
-        $this->subject = Subject::create([
-            'name' => 'General Mathematics',
-            'code' => 'MATH7',
-            'grade_level' => 7,
-            'track' => 'Junior High School',
-            'color' => '#1E3A8A',
-        ]);
+        $this->subject = Subject::firstOrCreate(
+            ['code' => 'MATH7'],
+            [
+                'name' => 'General Mathematics',
+                'grade_level' => 7,
+                'track' => 'Junior High School',
+                'color' => '#1E3A8A',
+            ]
+        );
 
         $this->load = TeachingLoad::create([
             'teacher_id' => $this->teacher->id,
