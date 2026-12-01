@@ -240,11 +240,22 @@ export default function LandingPage({ onNavigate, onQuickLogin, currentUser, onL
                 paddingTop: '7rem', 
                 paddingBottom: '5rem' 
             }}>
-                {/* Clean Institutional Gradient Background (No Image) */}
+                {/* Real School Background Photo */}
                 <div style={{ 
                     position: 'absolute', 
                     inset: 0, 
-                    background: 'linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #1E3A8A 100%)', 
+                    backgroundImage: 'url(/assets/backgrounds/ayala-background.jpeg)', 
+                    backgroundSize: 'cover', 
+                    backgroundPosition: 'center 20%', 
+                    backgroundRepeat: 'no-repeat', 
+                    pointerEvents: 'none' 
+                }} />
+
+                {/* Subtle soft gradient overlay so the photo is vibrant and clearly visible */}
+                <div style={{ 
+                    position: 'absolute', 
+                    inset: 0, 
+                    background: 'linear-gradient(180deg, rgba(7, 19, 36, 0.45) 0%, rgba(7, 19, 36, 0.25) 45%, rgba(10, 25, 47, 0.75) 100%)', 
                     pointerEvents: 'none' 
                 }} />
 
